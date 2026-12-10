@@ -70,3 +70,33 @@ Modela la alternancia del contexto operativo del aula entre sesión ordinaria (`
   * **[Matriz Específica: Control de Energía y Apagado](../../docs/matrices-documentales/matriz-referencias-apagado.md)**: Evaluación sistemática de literatura sobre mecanismos de control energético con agente, fuera de banda y sin agente.
   * **[Matriz Específica: Plataforma Microsoft y Windows Internals](../../docs/matrices-documentales/matriz-referencias-plataforma-microsoft.md)**: Evaluación de diagnósticos DHCP y comportamiento de WoL / Fast Startup en Windows 10/11.
   * **[Dossier Técnico: Plataforma Microsoft Learn](../../docs/doc/DOC-01-microsoft-windows-internals-dhcp-wol.md)**: Análisis técnico exhaustivo de eventos del sistema, comandos PowerShell y gestión de energía NDIS.
+
+---
+
+## 6. Flujo de Autorreparación de Red al Arranque (GPO Startup)
+
+Complementa al autómata del `Host` y materializa el patrón transaccional con *rollback* definido en **[ADR-003](../../docs/adr/ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md)** mediante el script **[gpo-remediacion-red.ps1](../../scripts/gpo-remediacion-red.ps1)** (ejecutado al inicio bajo `NT AUTHORITY\SYSTEM`):
+
+```mermaid
+flowchart TD
+    A["Enciende el ordenador (antes de entrar el usuario)"] --> B{"¿Tiene algún cable de red enchufado?"}
+
+    B -- "No" --> C1["Sin cable -> No hace nada y deja el equipo como estaba"]
+
+    B -- "Sí" --> D["Guarda en memoria cómo estaba configurado el equipo"]
+    D --> E["Pregunta por el cable si está conectado a la red de la universidad"]
+    E --> F["Espera respuesta (2 s si es la universidad, hasta 60 s si nadie responde)"]
+
+    F --> G{"¿Respondió la red de la universidad?"}
+
+    G -- "Sí" --> H{"¿Tenía una IP manual de prácticas?"}
+    H -- "Sí" --> C2A["Volvió de prácticas al cable correcto -> Borra la IP de prácticas y lo deja automático para clase"]
+    H -- "No" --> C2B["Arranque normal en clase -> Confirma la red automática y queda listo para clase"]
+
+    G -- "No (está en la red aislada)" --> J{"¿Tenía una IP manual de prácticas?"}
+    J -- "Sí" --> C3["Reinició en mitad de prácticas -> Da marcha atrás y devuelve su IP manual para no romper la práctica"]
+    J -- "No" --> C4["Cable equivocado pero ya en automático -> Lo deja en automático esperando el cable correcto"]
+
+    D -. "Si ocurre un fallo inesperado" .-> C5["Camino 5: Registra un aviso sin bloquear el arranque del equipo"]
+    E -. "Si ocurre un fallo inesperado" .-> C5
+```
