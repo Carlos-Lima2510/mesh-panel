@@ -1,52 +1,43 @@
 @startuml esquemaRedInfraestructura
-title Esquema de Red - Infraestructura MeshCentral y Panel Web (Lab -2.6)
 
 top to bottom direction
 skinparam shadowing false
 skinparam roundcorner 8
 skinparam componentStyle rectangle
 skinparam defaultFontName SansSerif
-skinparam Padding 8
+skinparam Padding 15
 skinparam Nodesep 35
-skinparam Ranksep 50
+skinparam Ranksep 45
 skinparam linetype ortho
 
 skinparam node {
-  BackgroundColor #F8FAFC
+  BackgroundColor #FFFFFF
   BorderColor #334155
 }
 skinparam package {
   BackgroundColor #FFFFFF
-  BorderColor #64748B
+  BorderColor #475569
 }
 
 actor "Administradores\ny Profesores" as Usuarios #E0F2FE
 
-node "VM de Infraestructura (Docker)\n[Conectada a la red de las PCs del Lab -2.6]" as VM #EFF6FF {
-  component "Panel Web (Dashboard)\n- tfg-web: TCP 80 o 8081\n- tfg-daemon: TCP 3001\n- Emisor Wake-on-LAN indep.*\n  (*network_mode: host en Docker)" as Panel #DBEAFE
-  component "MeshCentral Server\n- Agentes / API: TCP 4430\n- Aux HTTP: TCP 8080*" as Mesh #DCFCE7
+package "VLAN / Red Laboratorio -2.6" as RedLab #ECFDF5 {
+  node "VM Infraestructura (Docker)" as VM #EFF6FF {
+    component "Panel Web\n+ Emisor WoL" as Panel #DBEAFE
+    component "MeshCentral\n(TCP 4430)" as Mesh #DCFCE7
+  }
+
+  node "Ordenadores Lab -2.6\n(MeshAgent + WoL)" as PCs #D1FAE5
 }
 
-package "Red de Gestión de Switches\n(SNMPv3 authPriv · SHA / AES · Usuario: tfg_lab26)" as RedSwitches #FEF9C3 {
-  component "10.10.136.13 (Principal)\n- port1..46 y port48\n- port34 -> C244, C245, C246, C250, C421\n- port43 -> C271, C272, C273, C277" as SW13 #FEF08A
-  component "10.10.136.39 (Auxiliar 1)\n- port1..7" as SW39 #FEF08A
-  component "10.10.136.42 (Auxiliar 2)\n- port49 -> C240" as SW42 #FEF08A
-  SW13 -[hidden]down- SW39
-  SW39 -[hidden]down- SW42
+package "Red de Gestión Switches\n(SNMPv3 · UDP 161)" as RedSwitches #FEF9C3 {
+  component "10.10.136.13\n10.10.136.39\n10.10.136.42" as Switches #FEF08A
 }
 
-package "Red de PCs del Laboratorio -2.6\n(Misma red que la VM)" as RedPCs #ECFDF5 {
-  component "PCs del Aula (-2.6)\n- C226.. / Auxiliares / C240\n- Fila 5: C244, C245, C246, C250, C421\n- Fila 6: C271, C272, C273, C277\n(MeshAgent instalado + WoL habilitado)" as PCs #D1FAE5
-}
-
-Usuarios --> Panel : "Solo acceso al Panel Web\nTCP 80 (o 8081) + TCP 3001"
-Panel -right-> Mesh : "Consulta / control\n(TCP 4430 local)"
-Panel --> RedSwitches : "SNMPv3 (UDP 161)"
-Panel --> PCs : "Wake-on-LAN independiente\n(misma red)"
-PCs --> Mesh : "MeshAgent (TCP 4430)"
-
-legend bottom
-  *Nota sobre puertos en la VM: cambiar tfg-web de 8080 a 80/8081 (o mover el 8080 de MeshCentral) para evitar colisión.
-endlegend
+Usuarios --> Panel : "Acceso Panel Web"
+Panel -right-> Mesh : Control
+PCs --> Mesh : "MeshAgent\n(TCP 4430)"
+Panel --> PCs : "Wake-on-LAN"
+Panel --> Switches : "SNMPv3\n(UDP 161)"
 
 @enduml
