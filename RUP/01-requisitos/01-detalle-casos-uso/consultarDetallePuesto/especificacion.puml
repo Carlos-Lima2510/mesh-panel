@@ -28,6 +28,7 @@ state consultarDetallePuesto as "consultarDetallePuesto()" {
     • puerto del switch
     <b>Sistema</b> permite solicitar:
     • encender puesto (WoL)
+    • apagar puesto (solo en estado Operativo)
     • cerrar detalle
     end note
 

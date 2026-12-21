@@ -240,21 +240,21 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795374316.4716227,
-    "seen": 1795383805.0721111,
-    "ast_hash": "adcc6751a6922c196b811ce9458bc103",
+    "mtime": 1797894754.1543236,
+    "seen": 1797894767.772321,
+    "ast_hash": "0211fa04fe5e7ba563e1b9f8315ad584",
     "semantic_hash": ""
   },
   "RUP/00-modelo-del-dominio/README.md": {
-    "mtime": 1795387819.9409475,
-    "seen": 1795504521.9094307,
-    "ast_hash": "4370b5cb4c0fbb459af9d1af0603e682",
+    "mtime": 1797894039.229616,
+    "seen": 1797894042.1018527,
+    "ast_hash": "bf7cb432c3915f0f75d0d18fefc6f4fa",
     "semantic_hash": ""
   },
   "RUP/01-requisitos/00-actores-casos-uso/README.md": {
-    "mtime": 1795387819.941848,
-    "seen": 1795504521.9094317,
-    "ast_hash": "351ff96e927953bb746af3f6df13d425",
+    "mtime": 1797894751.721412,
+    "seen": 1797894767.7723277,
+    "ast_hash": "44d98f1f0add2af6a748470db32678c6",
     "semantic_hash": ""
   },
   "RUP/01-requisitos/01-detalle-casos-uso/FORMATO-DETALLE.md": {
@@ -264,15 +264,15 @@
     "semantic_hash": ""
   },
   "RUP/01-requisitos/01-detalle-casos-uso/README.md": {
-    "mtime": 1795383688.3159845,
-    "seen": 1795383805.0721219,
-    "ast_hash": "a09fed06fc0175e65178326f3caebb62",
+    "mtime": 1797894795.5746024,
+    "seen": 1797894797.3299506,
+    "ast_hash": "8672e90d1a4401d206f581f534d6944c",
     "semantic_hash": ""
   },
   "RUP/01-requisitos/README.md": {
-    "mtime": 1795374316.4764266,
-    "seen": 1795383805.072139,
-    "ast_hash": "90d43d5e249b4429bb91288fcfe6d6b3",
+    "mtime": 1797894754.1506996,
+    "seen": 1797894767.772352,
+    "ast_hash": "b07df958df24b7e6b0d8e0d002e71e50",
     "semantic_hash": ""
   },
   "SNMP.md": {
@@ -288,15 +288,15 @@
     "semantic_hash": ""
   },
   "docs/adr/ADR-002-acotamiento-control-energia-hardware.md": {
-    "mtime": 1795374316.4813921,
-    "seen": 1795383805.0721502,
-    "ast_hash": "3cba863398c89b6fa7d3e15a82f918f4",
+    "mtime": 1797894814.3496578,
+    "seen": 1797894817.980175,
+    "ast_hash": "7c0f7a165dd0d38d75d6203f38e75e17",
     "semantic_hash": ""
   },
   "docs/adr/ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md": {
-    "mtime": 1795374316.4818227,
-    "seen": 1795383805.0721529,
-    "ast_hash": "922c52a8d5cc0c5efd8891a0b567d885",
+    "mtime": 1797894042.4436285,
+    "seen": 1797894048.2774754,
+    "ast_hash": "cd7fe587e4aba5dcff6b9fae05488c2a",
     "semantic_hash": ""
   },
   "docs/adr/ADR-004-inclusion-switch-asignacion-distribuciones.md": {
@@ -306,9 +306,9 @@
     "semantic_hash": ""
   },
   "docs/doc/DOC-01-microsoft-windows-internals-dhcp-wol.md": {
-    "mtime": 1795374316.4828677,
-    "seen": 1795383805.0721607,
-    "ast_hash": "dd0976078c76a1d814458eb59a9916d6",
+    "mtime": 1797894164.9741094,
+    "seen": 1797894767.7723758,
+    "ast_hash": "252b8cb5190682a2bce9bfdf13d5f84d",
     "semantic_hash": ""
   },
   "docs/matrices-documentales/matriz-referencias-apagado.md": {
@@ -342,15 +342,15 @@
     "semantic_hash": ""
   },
   "images/01-requisitos/01-detalle-casos-uso/consultarDetallePuesto/especificacion.svg": {
-    "mtime": 1795458773.2437696,
-    "seen": 1795504521.9094744,
-    "ast_hash": "f636a4f82c48b9811b7c2d80f8f5ef54",
+    "mtime": 1797894729.8688884,
+    "seen": 1797894767.772436,
+    "ast_hash": "5073dbb70488765d8c7bc08a4c7445d6",
     "semantic_hash": ""
   },
   "images/01-requisitos/01-detalle-casos-uso/consultarEstadoPuestos/especificacion.svg": {
-    "mtime": 1795458773.2439868,
-    "seen": 1795504521.9094763,
-    "ast_hash": "5cf37dec947ec3525632ba522ad0d826",
+    "mtime": 1797894729.1513233,
+    "seen": 1797894767.7724416,
+    "ast_hash": "5fb05ac2c8a697c0e4b2e70f67b0a8c1",
     "semantic_hash": ""
   },
   "images/01-requisitos/01-detalle-casos-uso/dimensionarCuadricula/especificacion.svg": {
@@ -372,15 +372,15 @@
     "semantic_hash": ""
   },
   "RUP/01-requisitos/01-detalle-casos-uso/consultarDetallePuesto/README.md": {
-    "mtime": 1795458773.2420053,
-    "seen": 1795504521.9094377,
-    "ast_hash": "04171bec23c2557511196470164e3019",
+    "mtime": 1797894815.5086622,
+    "seen": 1797894817.9801352,
+    "ast_hash": "3d570a9157b3719cd54f5092e7efa39f",
     "semantic_hash": ""
   },
   "RUP/01-requisitos/01-detalle-casos-uso/consultarEstadoPuestos/README.md": {
-    "mtime": 1795458773.2421815,
-    "seen": 1795504521.9094386,
-    "ast_hash": "7e610cca508772ee9c097278e4cda026",
+    "mtime": 1797894795.6115842,
+    "seen": 1797894797.3299654,
+    "ast_hash": "3942ad29312c5c6c84aa57e5b5f8001e",
     "semantic_hash": ""
   },
   "RUP/01-requisitos/01-detalle-casos-uso/dimensionarCuadricula/README.md": {
@@ -390,9 +390,9 @@
     "semantic_hash": ""
   },
   "images/00-modelo-del-dominio/diagrama-estados/diagrama-estados-host.svg": {
-    "mtime": 1795130482.0326605,
-    "seen": 1795201843.0545309,
-    "ast_hash": "657dc57441bb715549b3a9407b618c77",
+    "mtime": 1797894728.4354765,
+    "seen": 1797894767.7724044,
+    "ast_hash": "922d4d7003d2a5770d0a2b92c72c2ea0",
     "semantic_hash": ""
   },
   "images/00-modelo-del-dominio/diagrama-estados/diagrama-estados-laboratorio.svg": {
@@ -408,15 +408,15 @@
     "semantic_hash": ""
   },
   "images/01-requisitos/00-actores-casos-uso/actoresCasosUsoAdministrador.svg": {
-    "mtime": 1795374316.4918609,
-    "seen": 1795383805.072193,
-    "ast_hash": "52bcfed799969a3fffeb1e7533c10f94",
+    "mtime": 1797894725.1687496,
+    "seen": 1797894767.7724135,
+    "ast_hash": "bdafe3f95291712dde3bcba27e45d6f3",
     "semantic_hash": ""
   },
   "images/01-requisitos/00-actores-casos-uso/diagramaContextoAdmin.svg": {
-    "mtime": 1795458773.2429018,
-    "seen": 1795504521.9094691,
-    "ast_hash": "a330957bd66d8a2bc34f4959cec168c1",
+    "mtime": 1797894726.5936291,
+    "seen": 1797894767.7724192,
+    "ast_hash": "9cdaa35006c650df679945ec1ef10d1a",
     "semantic_hash": ""
   },
   "images/01-requisitos/01-detalle-casos-uso/asignarPuestosASwitch/especificacion.svg": {
@@ -504,15 +504,15 @@
     "semantic_hash": ""
   },
   "RUP/README.md": {
-    "mtime": 1795374316.4766183,
-    "seen": 1795383805.0721416,
-    "ast_hash": "742b951459f274f76dea215bb5cb61cc",
+    "mtime": 1797894754.137421,
+    "seen": 1797894767.7723548,
+    "ast_hash": "25cc6ea9024e8816225a1e5bb0d5406d",
     "semantic_hash": ""
   },
   "docs/adr/README.md": {
-    "mtime": 1795374316.4824834,
-    "seen": 1795383805.0721579,
-    "ast_hash": "e884f0a22f20403073f05d9f17eac357",
+    "mtime": 1797894046.5356448,
+    "seen": 1797894048.277481,
+    "ast_hash": "45a343140d296d1d39f8f29ee6e56eb7",
     "semantic_hash": ""
   },
   "docs/matrices-documentales/matriz-evaluacion-mecanismos-observabilidad.md": {
@@ -522,9 +522,27 @@
     "semantic_hash": ""
   },
   "docs/sintesis-debate-observabilidad-agentless-vs-agente.md": {
-    "mtime": 1795507294.529085,
-    "seen": 1795507295.6073549,
-    "ast_hash": "fe7f970233d52c6fc3578e864591c824",
+    "mtime": 1797894048.6376529,
+    "seen": 1797894050.3264713,
+    "ast_hash": "e14ed803672acff37024933c8674002e",
+    "semantic_hash": ""
+  },
+  "scripts/gpo-remediacion-red.ps1": {
+    "mtime": 1797893949.5851045,
+    "seen": 1797894042.101817,
+    "ast_hash": "725c42bd9e59805a05c5d281c636bc2c",
+    "semantic_hash": ""
+  },
+  "images/01-requisitos/00-actores-casos-uso/actoresCasosUsoProfesor.svg": {
+    "mtime": 1797894725.8763106,
+    "seen": 1797894767.7724156,
+    "ast_hash": "eb4a10ed4ba5a6d173e756b555dac0c1",
+    "semantic_hash": ""
+  },
+  "images/01-requisitos/00-actores-casos-uso/diagramaContextoProfesor.svg": {
+    "mtime": 1797894727.3100724,
+    "seen": 1797894767.7724218,
+    "ast_hash": "190ee87aa7a3d4c8d93184734c64290c",
     "semantic_hash": ""
   },
   "daemon/package-lock.json": {

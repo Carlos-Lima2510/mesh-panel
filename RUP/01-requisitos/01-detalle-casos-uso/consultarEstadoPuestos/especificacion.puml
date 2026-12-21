@@ -24,6 +24,7 @@ state consultarEstadoPuestos as "consultarEstadoPuestos()" {
     <b>Sistema</b> presenta el resumen de métricas consolidadas del laboratorio
     <b>Sistema</b> permite solicitar: 
     • el encendido remoto de un puesto en Standby 
+    • el apagado remoto de un puesto en estado Operativo
     • la consulta de la ficha técnica y detalle de un puesto
     • la selección de puestos individuales o en bloque 
     • el cambio de modo operativo del aula (Clase / Práctica)

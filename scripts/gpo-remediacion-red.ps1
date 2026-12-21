@@ -2,77 +2,42 @@ param(
     [string]$InterfaceAlias
 )
 
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'
 
-try {
-    $adapter = Get-NetAdapter -Physical |
-        Where-Object {
-            $_.Status -eq 'Up' -and $_.MediaConnectionState -eq 'Connected' -and
-            (-not $InterfaceAlias -or $_.Name -eq $InterfaceAlias)
-        } |
-        Select-Object -First 1
+$adaptadores = @(Get-NetAdapter -IncludeHidden -ErrorAction SilentlyContinue | Where-Object {
+    $_.HardwareInterface -and -not $_.Virtual -and
+    (-not $InterfaceAlias -or $_.Name -eq $InterfaceAlias) -and
+    ($_.MediaType -eq '802.3' -or $_.PhysicalMediaType -eq '802.3' -or $_.InterfaceDescription -notmatch 'Wi-Fi|Wireless|Bluetooth')
+})
 
-    if (-not $adapter) {
-        exit 0
-    }
+foreach ($adapter in $adaptadores) {
+    $nombre = $adapter.Name
 
-    $ifIndex = $adapter.InterfaceIndex
-
-    $ipObj = Get-NetIPAddress -InterfaceIndex $ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-        Where-Object { $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -ne '127.0.0.1' } |
-        Select-Object -First 1
-
-    $ipActual      = $ipObj.IPAddress
-    $prefixActual  = $ipObj.PrefixLength
-    $eraEstatica   = ($null -ne $ipObj -and $ipObj.PrefixOrigin -eq 'Manual')
-    $gatewayActual = (Get-NetRoute -InterfaceIndex $ifIndex -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
-        Select-Object -First 1).NextHop
-    $dnsActual     = (Get-DnsClientServerAddress -InterfaceIndex $ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).ServerAddresses
-
-    Set-NetIPInterface -InterfaceIndex $ifIndex -AddressFamily IPv4 -Dhcp Enabled -ErrorAction SilentlyContinue
-    ipconfig /renew "$($adapter.Name)" 2>&1 | Out-Null
-
-    $nuevaIP = $null
-    for ($i = 0; $i -lt 30; $i++) {
-        Start-Sleep -Seconds 2
-        $direcciones = @(Get-NetIPAddress -InterfaceIndex $ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).IPAddress
-        $nuevaIP = $direcciones | Where-Object { $_ -like '10.*' } | Select-Object -First 1
-        if (-not $nuevaIP) {
-            $nuevaIP = $direcciones | Where-Object { $_ -like '169.254.*' } | Select-Object -First 1
-        }
-        if ($nuevaIP) { break }
-    }
-
-    if ($nuevaIP -like '10.*') {
-        Set-DnsClientServerAddress -InterfaceIndex $ifIndex -ResetServerAddresses
-        Write-Output "Red universitaria confirmada ($nuevaIP). DHCP consolidado."
-    }
-    elseif ($nuevaIP -like '169.254.*' -and $eraEstatica -and $ipActual) {
-        Set-NetIPInterface -InterfaceIndex $ifIndex -AddressFamily IPv4 -Dhcp Disabled -ErrorAction SilentlyContinue
-        Remove-NetIPAddress -InterfaceIndex $ifIndex -AddressFamily IPv4 -Confirm:$false -ErrorAction SilentlyContinue
-        Get-NetRoute -InterfaceIndex $ifIndex -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
-            Remove-NetRoute -Confirm:$false -ErrorAction SilentlyContinue
-
-        $paramsIP = @{
-            InterfaceIndex = $ifIndex
-            AddressFamily  = 'IPv4'
-            IPAddress      = $ipActual
-            PrefixLength   = if ($prefixActual) { $prefixActual } else { 24 }
-            ErrorAction    = 'SilentlyContinue'
-        }
-        if ($gatewayActual) {
-            $paramsIP['DefaultGateway'] = $gatewayActual
+    try {
+        if ($adapter.AdminStatus -eq 'Down' -or $adapter.Status -in @('Disabled', 'Not Present')) {
+            Enable-NetAdapter -Name $nombre -IncludeHidden -Confirm:$false -ErrorAction SilentlyContinue
+            Start-Sleep -Milliseconds 1500
         }
 
-        New-NetIPAddress @paramsIP | Out-Null
+        $ifIndex = (Get-NetAdapter -Name $nombre -IncludeHidden -ErrorAction SilentlyContinue).InterfaceIndex
 
-        if ($dnsActual -and $dnsActual.Count -gt 0) {
-            Set-DnsClientServerAddress -InterfaceIndex $ifIndex -ServerAddresses $dnsActual -ErrorAction SilentlyContinue
+        & netsh interface ipv4 set address name="$nombre" source=dhcp | Out-Null
+        & netsh interface ipv4 set dnsservers name="$nombre" source=dhcp | Out-Null
+        if ($null -ne $ifIndex) {
+            Set-NetIPInterface -InterfaceIndex $ifIndex -AddressFamily IPv4 -Dhcp Enabled -ErrorAction SilentlyContinue
+            Set-DnsClientServerAddress -InterfaceIndex $ifIndex -ResetServerAddresses -ErrorAction SilentlyContinue
         }
 
-        Write-Output "Red aislada de practicas detectada. Rollback ejecutado a $ipActual/$($paramsIP.PrefixLength)."
+        Restart-NetAdapter -Name $nombre -IncludeHidden -Confirm:$false -ErrorAction Stop
+        Write-Output "Remediacion DHCP aplicada correctamente en '$nombre'."
     }
-}
-catch {
-    Write-Warning "Fallo durante la ejecucion del script de remediacion de red: $_"
+    catch {
+        Write-Warning "Aviso durante la remediacion del adaptador '$nombre': $_"
+    }
+    finally {
+        $estadoActual = Get-NetAdapter -Name $nombre -IncludeHidden -ErrorAction SilentlyContinue
+        if ($null -ne $estadoActual -and ($estadoActual.AdminStatus -eq 'Down' -or $estadoActual.Status -in @('Disabled', 'Not Present'))) {
+            Enable-NetAdapter -Name $nombre -IncludeHidden -Confirm:$false -ErrorAction SilentlyContinue
+        }
+    }
 }

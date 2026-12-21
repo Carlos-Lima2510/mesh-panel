@@ -1,0 +1,21 @@
+@startuml actoresCasosUsoProfesor
+
+left to right direction
+
+actor Profesor
+
+usecase cerrarSesion as "cerrarSesion()"
+usecase consultarEstadoPuestos as "consultarEstadoPuestos()"
+usecase consultarDetallePuesto as "consultarDetallePuesto()"
+usecase encenderPuesto as "encenderPuesto()"
+usecase apagarPuesto as "apagarPuesto()"
+usecase cambiarModo as "cambiarModo()"
+
+Profesor -- consultarEstadoPuestos
+Profesor -- consultarDetallePuesto
+Profesor -- encenderPuesto
+Profesor -- apagarPuesto
+Profesor -- cerrarSesion
+Profesor -- cambiarModo
+
+@enduml

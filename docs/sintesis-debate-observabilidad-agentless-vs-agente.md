@@ -15,7 +15,7 @@
   * [Matriz Específica MDE-03: Comparativa de Mecanismos de Observabilidad](matrices-documentales/matriz-evaluacion-mecanismos-observabilidad.md)
   * [Dossier Técnico DOC-01: Windows Internals, DHCP y WoL](doc/DOC-01-microsoft-windows-internals-dhcp-wol.md)
   * [ADR-002: Acotamiento de Control de Energía (Apagado como evento observado)](adr/ADR-002-acotamiento-control-energia-hardware.md)
-  * [ADR-003: Arquitectura de Remediación GPO Startup con Rollback](adr/ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md)
+  * [ADR-003: Arquitectura de Remediación GPO Startup Directo](adr/ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md)
   * [ADR-004: Inclusión de Switch y Desambiguación de Telemetría](adr/ADR-004-inclusion-switch-asignacion-distribuciones.md)
 
 ---
@@ -31,7 +31,7 @@ Para evaluar cualquier decisión técnica, es imprescindible partir de la realid
 3. **El Problema de la Desconfiguración de Red en Prácticas:**  
    Cuando los alumnos realizan prácticas de redes, configuran IPs estáticas manuales o cambian parámetros de red. Al día siguiente, la máquina permanece desconfigurada.
 4. **La Solución Planificada por GPO de Inicio (*Startup Script*):**  
-   El proyecto concibió una directiva GPO ejecutada al arrancar Windows bajo contexto `NT AUTHORITY\SYSTEM` ([ADR-003](adr/ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md)): comprueba si hay DHCP en la red universitaria; si lo hay, autorrepara la red; si nadie responde (Cable 2 en prácticas), aplica *rollback* para no romper la práctica del alumno.
+   El proyecto concibió una directiva GPO ejecutada al arrancar Windows bajo contexto `NT AUTHORITY\SYSTEM` ([ADR-003](adr/ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md)): en cada reinicio restablece incondicionalmente el adaptador físico Ethernet a DHCP y DNS automáticos sin comprobaciones preventivas ni conservación de estado.
 5. **El Eslabón Perdido:**  
    Para que la GPO de inicio se ejecute a diario, **los ordenadores TIENEN que apagarse por la noche y reencenderse por la mañana**. Si los ordenadores nunca se apagan, la autorreparación de red nunca tiene lugar.
 

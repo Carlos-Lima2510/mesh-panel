@@ -53,7 +53,7 @@ El Administrador accede al cuadro de mando principal del laboratorio (`SISTEMA_D
 | :--- | :--- | :--- | :--- |
 | **Administrador** | solicita consultar estado de los puestos |||
 || **Sistema** | presenta | • cuadrícula del aula con puestos organizados en hileras y pasillo central<br>• diagnóstico semafórico, IP, boca y switch de cada puesto<br>• resumen de métricas consolidadas del laboratorio |
-|| **Sistema** | permite solicitar | • encendido remoto de un puesto en Standby<br>• consulta de la ficha técnica y detalle de un puesto<br>• selección de puestos individuales o en bloque<br>• cambio de modo operativo del aula (Clase / Práctica)<br>• actualización manual del estado del laboratorio |
+|| **Sistema** | permite solicitar | • encendido remoto de un puesto en Standby<br>• apagado remoto de un puesto en estado Operativo<br>• consulta de la ficha técnica y detalle de un puesto<br>• selección de puestos individuales o en bloque<br>• cambio de modo operativo del aula (Clase / Práctica)<br>• actualización manual del estado del laboratorio |
 
 #### Flujo alternativo (Fallo de comunicación con la infraestructura)
 

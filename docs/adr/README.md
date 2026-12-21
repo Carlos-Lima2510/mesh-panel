@@ -17,7 +17,7 @@
 | :---: | :--- | :---: | :---: | :--- |
 | **ADR-001** | Justificación y Acotamiento de Acciones, Trazabilidad y Rol Administrador | RUP Inicio / Dominio | **Aprobado** | [ADR-001-acotamiento-acciones-trazabilidad.md](ADR-001-acotamiento-acciones-trazabilidad.md) |
 | **ADR-002** | Acotamiento de Control de Energía (WoL vs. Apagado), Realidad Hardware Dell y Exclusión Tecnológica | RUP Inicio / Dominio | **Aprobado** | [ADR-002-acotamiento-control-energia-hardware.md](ADR-002-acotamiento-control-energia-hardware.md) |
-| **ADR-003** | Arquitectura de Remediación de Red (GPO Startup con Rollback vs. Bajo Demanda) y Exclusión del Switch | RUP Inicio / Requisitos | **Superado por ADR-004** | [ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md](ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md) |
+| **ADR-003** | Arquitectura de Remediación de Red (GPO Startup Directo vs. Bajo Demanda) y Exclusión del Switch | RUP Inicio / Requisitos | **Superado por ADR-004** | [ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md](ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md) |
 | **ADR-004** | Inclusión de la Entidad Switch, Disposición Espacial de Puestos en Cuadrícula y Aulas Híbridas | RUP Inicio / Dominio | **Aprobado** | [ADR-004-inclusion-switch-asignacion-distribuciones.md](ADR-004-inclusion-switch-asignacion-distribuciones.md) |
 
 ---

@@ -5,12 +5,12 @@
 
 </div>
 
-# ADR-003: Arquitectura de Remediación de Red (GPO Startup con Rollback vs. Bajo Demanda) y Exclusión del Switch en el Dominio
+# ADR-003: Arquitectura de Remediación de Red (GPO Startup Directo vs. Bajo Demanda) y Exclusión del Switch en el Dominio
 
 * **Proyecto:** OpSys / Mesh-Panel — Observabilidad y Supervisión de Laboratorio Docente
 * **Fecha:** 2026-11-11
 * **Fase:** RUP Inicio (Inception) — Modelo del Dominio y Arquitectura
-* **Estado:** **DEPRECADA PARCIALMENTE** por [ADR-004](ADR-004-inclusion-switch-asignacion-distribuciones.md) (Decisión 2 superada por la inclusión de `Switch` para soporte de aulas híbridas) / **VIGENTE** en Decisiones 1, 3, 4 y 5 (Remediación GPO Startup con Rollback transaccional y Políticas de Energía).
+* **Estado:** **DEPRECADA PARCIALMENTE** por [ADR-004](ADR-004-inclusion-switch-asignacion-distribuciones.md) (Decisión 2 superada por la inclusión de `Switch` para soporte de aulas híbridas) / **VIGENTE** en Decisiones 1, 3, 4 y 5 (Remediación GPO Startup directa e incondicional a DHCP y Políticas de Energía).
 * **Documentos complementarios:**
   * [ADR-001: Justificación y Acotamiento de Acciones](ADR-001-acotamiento-acciones-trazabilidad.md)
   * [ADR-002: Acotamiento de Control de Energía y Hardware Dell](ADR-002-acotamiento-control-energia-hardware.md)
@@ -85,21 +85,19 @@ Se adopta el **Script de Inicio de Equipo (*Startup Script GPO*) bajo `NT AUTHOR
 
 ---
 
-## 5. Decisión 4: Patrón Transaccional con Rollback (Protección de Prácticas)
+## 5. Decisión 4: Remediación Directa e Incondicional a DHCP en cada Arranque (*Stateless Reset-on-Boot*)
 
-### 5.1. El Dilema del Reinicio a Mitad de Práctica
-Si un alumno reinicia su ordenador en mitad de una sesión de laboratorio con el Cable 2 conectado, un script de inicio ciego que forzase DHCP borraría su configuración de prácticas, dejándolo en APIPA y destruyendo su trabajo.
+### 5.1. Descarte de Comprobaciones Preventivas y de Rollback de Estado
+En una iteración preliminar se valoró guardar en memoria la IP estática previa y ejecutar un *rollback* si tras 60 segundos no respondía el servidor DHCP universitario. Dicho mecanismo se descarta definitivamente por requerimiento operativo docente y robustez técnica:
+* **Fallo ante arranque sin cable:** Comprobar preventivamente si existe portadora activa (`MediaConnectionState -eq 'Connected'`) provocaba que un equipo reiniciado con el cable suelto o en negociación STP no limpiase la IP estática del Registro, permaneciendo en `FALLO_LOGICO` al reconectar el cable.
+* **Eliminación de latencias de arranque:** Suprimir el sondeo de espera evita penalizar el inicio de Windows hasta 60 segundos cuando el puesto está conectado al switch aislado de prácticas.
+* **Semántica predecible en el laboratorio:** Todo reinicio devuelve de forma determinista la interfaz de red del puesto a su estado limpio de fábrica (DHCP + DNS automáticos).
 
-### 5.2. Especificación del Algoritmo con Rollback
-Para evitar la trampa de Capa 3 (donde una IP rota impide hacer ping a la red docente), el script implementa una **transacción a nivel de Capa 2 (RFC 2131 [6], RFC 2863 [5])**:
-
-1. **Snapshot:** Guarda la IP y Gateway actuales en variables locales de memoria.
-2. **Prueba activa DHCP:** Configura temporalmente DHCP y emite un broadcast `DHCPDISCOVER`.
-3. **Evaluación de Subred:**
-   * Si el servidor DHCP de la universidad responde con una concesión institucional (`10.x.x.x`):  
-     $\implies$ **Confirmado Cable 1 (Universidad):** Se consolida DHCP permanente y se resetea DNS. La máquina se autorrepara y transiciona a 🟢 **`OPERATIVO`**.
-   * Si nadie responde y Windows degrada a APIPA (`169.254.x.x`):  
-     $\implies$ **Confirmado Cable 2 (Prácticas Aisladas):** Se ejecuta **Rollback**, reinyectando de inmediato la IP estática que el alumno estaba usando. La práctica persiste intacta.
+### 5.2. Especificación del Algoritmo Directo Validado en Windows 11 24H2
+En cada inicio o reinicio bajo `NT AUTHORITY\SYSTEM` (`scripts/gpo-remediacion-red.ps1`), el script aplica directamente la remediación en Capa 2/3 (RFC 2131 [6], RFC 2863 [5]):
+1. **Detección dinámica de hardware Ethernet (`Get-NetAdapter -IncludeHidden`):** Identifica el adaptador físico real (`HardwareInterface -and -not Virtual`), independientemente de su alias en Windows (`"Ethernet"`, `"Ethernet 4"`, etc.) e incluyendo adaptadores que arranquen en estado `Not Present` (`CM_PROB_DISABLED`) por haber sido deshabilitados manualmente.
+2. **Reactivación y restablecimiento incondicional a DHCP:** Si el adaptador estaba deshabilitado lo reactiva (`Enable-NetAdapter`), y fuerza IPv4 (IP, máscara, puerta de enlace) y servidores DNS a modo automático (`netsh interface ipv4 set address/dnsservers ... source=dhcp`, `Set-NetIPInterface -Dhcp Enabled` y `Set-DnsClientServerAddress -ResetServerAddresses`) sin comprobar si hay cable conectado.
+3. **Reciclado y salvaguarda para WoL ($S5$) y SNMP:** Recicla el adaptador (`Restart-NetAdapter`) para limpiar el estado NDIS y disparar `DHCPDISCOVER` inmediato, incorporando un bloque `finally` que garantiza que la tarjeta jamás quede administrativamente deshabilitada.
 
 ---
 
@@ -123,7 +121,7 @@ Para evitar la trampa de Capa 3 (donde una IP rota impide hacer ping a la red do
 | **Remediación de Fallo Lógico** | Botón interactivo de remediación remota en el panel | Autorreparación en el arranque (GPO Startup) | *Fate Sharing:* Una máquina sin IP no puede recibir órdenes de red remotas [1], [2], [3]. |
 | **Modelado de Infraestructura** | Clases `Switch` y `PuertoSwitch` en el dominio | Adaptador `SnmpSwitchProvider` y `Puesto.toma` | DDD Bounded Context [16] y asimetría de switch de prácticas inaccesible [7], [8]. |
 | **Punto de Ejecución de GPO** | Script de apagado (*Shutdown*) | Script de inicio (*Startup*) en `SYSTEM` | Resiliencia ante apagados forzados con el botón de la torre [13]. |
-| **Reinicio durante Prácticas** | Reseteo ciego incondicional a DHCP | Patrón Transaccional con Rollback | Evita machacar la IP estática del alumno si reinicia con Cable 2 (RFC 2131 [6]). |
+| **Reinicio o Cambio de Sesión** | Conservación de estado / *Rollback* o comprobación preventiva de cable | Remediación directa e incondicional a DHCP al arrancar | Garantiza saneamiento en Registro incluso sin cable conectado, reactiva NICs deshabilitadas y elimina esperas de 60 s en arranque (RFC 2131 [6]). |
 | **Encendido Masivo del Aula** | Disparo simultáneo de 60 paquetes WoL | Encendido masivo escalonado por lotes | Mitiga picos eléctricos (*inrush*) [9], [10] y tormentas de broadcast DHCP [4], [12]. |
 
 ---

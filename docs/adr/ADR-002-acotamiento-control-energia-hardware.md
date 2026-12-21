@@ -70,13 +70,15 @@ El marco de requisitos de OpSys prohíbe taxativamente la instalación de script
 
 ---
 
-## 5. Decisión de Negocio y Arquitectura: Retiro del Apagado Remoto del Panel
+## 5. Decisión de Negocio y Arquitectura: Apagado Remoto Acotado al Estado `OPERATIVO` (vía MeshAgent)
+
+> **Actualización:** se incorpora `apagarPuesto()`, ejecutado in-band por el **MeshAgent**. Solo está disponible con el puesto en `OPERATIVO`; permanece deshabilitado en `STANDBY`, `FALLO_LOGICO` y `DESCONECTADO`, donde no hay agente alcanzable. No existe apagado fuera de banda (sin Intel AMT). El texto histórico siguiente conserva el razonamiento original de la limitación.
 
 Ofrecer un botón interactivo de "Apagado Remoto" en el panel constituiría una **falsa promesa de control**: la interfaz ofrecería una acción que el sistema no puede garantizar precisamente cuando el puesto presenta fallos o desconfiguraciones [4].
 
 ### Decisiones Adoptadas:
 1. **Acotar el panel a Observabilidad en Tiempo Real + Encendido Remoto (WoL):** Se explotan exclusivamente las capacidades fiables y no invasivas de Capa 1 (SNMP en switch docente) y Capa 2 (Magic Packet Ethernet) [1], [2].
-2. **El apagado se modela como evento manual/externo observado:** El panel detecta y refleja cuándo un puesto ha sido apagado (mediante *Inicio $\to$ Apagar* al concluir la clase o pulsación del botón de la torre), pero no remite órdenes de apagado por red.
+2. **(Histórico, matizado por la actualización) El apagado se modela como evento manual/externo observado:** El panel detecta y refleja cuándo un puesto ha sido apagado (mediante *Inicio $\to$ Apagar* al concluir la clase o pulsación del botón de la torre), pero no remite órdenes de apagado por red.
 
 ---
 
@@ -95,7 +97,7 @@ El autómata de estados refleja esta realidad mediante dos patrones clave:
    OPERATIVO -left-> APAGADO : Apagado manual (local / alumno)
    DESCONFIGURADO -left-> APAGADO : Apagado manual (forzado en torre)
    ```
-   En el estado `OPERATIVO` no se prescribe la acción de apagado remoto.
+   En el estado `OPERATIVO` se habilita `apagarPuesto()` vía MeshAgent (transición `Apagar (MeshAgent) / Apagado manual`); en `STANDBY`, `FALLO_LOGICO` y `DESCONECTADO` el apagado remoto no está disponible.
 
 ---
 
@@ -121,7 +123,7 @@ El soporte para operaciones masivas sobre múltiples máquinas (ej. encender tod
 | Enfoque | Requisito Técnico (Literatura) | Situación en el Laboratorio | Dictamen de Diseño |
 | :--- | :--- | :--- | :---: |
 | **Fuera de Banda (OOB)** | Chipset Intel AMT / Coprocesador en NIC [5], [6], [8], [9] | Dell SKU 631-ADPL con fusibles FPF quemados en `DISABLE` | **Descartada** (Inviable físicamente) |
-| **Lógica por Red (In-Band)** | Agente local en SO y red TCP/IP funcional [1], [3], [4] | Violación de *Zero-Touch* y fallo por *fate sharing* en prácticas | **Descartada** (Inviable operativamente) |
+| **Lógica por Red (In-Band, MeshAgent)** | Agente local en SO y red TCP/IP funcional [1], [3], [4] | Servicio estándar ya presente (*Zero-Touch*); falla por *fate sharing* si el puesto no está `OPERATIVO` | **Aprobada solo para `apagarPuesto()` en `OPERATIVO`** |
 | **Corte Eléctrico Externo** | Smart PDUs o relés conmutados por toma [7] | Mobiliario docente convencional sin regletas gestionables | **Descartada** (Requiere inversión física externa) |
 | **Observabilidad + WoL** | MIB-II SNMP en switch (L1) + Magic Packet (L2) [1], [2] | Soportado nativamente por la infraestructura y las NICs Dell | **Aprobada** (Arquitectura de OpSys) |
 

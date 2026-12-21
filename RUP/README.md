@@ -23,7 +23,7 @@ Página concentradora de las disciplinas, fases y artefactos del sistema **OpSys
 | Fase / Disciplina | Artefacto Concentrador | Contenido Clave | Estado Actual |
 | :--- | :--- | :--- | :---: |
 | **00 · Modelo del Dominio** | [00-modelo-del-dominio/](/RUP/00-modelo-del-dominio/README.md) | Diagrama de clases del negocio, diagrama de objetos y autómatas de estados. | Validado |
-| **01 · Requisitos** | [01-requisitos/](/RUP/01-requisitos/README.md) | Modelo de actores, catálogo de 8 casos de uso, diagrama de contexto, especificaciones formales y prototipos Salt. | En curso |
+| **01 · Requisitos** | [01-requisitos/](/RUP/01-requisitos/README.md) | Modelo de actores, catálogo de 9 casos de uso, diagrama de contexto, especificaciones formales y prototipos Salt. | En curso |
 | **02 · Análisis** | *02-analisis/* | Clases de análisis (*boundary, control, entity*) y diagramas de colaboración. | Planificado |
 | **03 · Diseño** | *03-diseno/* | Arquitectura del software (DDD hexagonal), diagramas de secuencia, diseño de clases y persistencia. | Planificado |
 | **04 · Desarrollo / Implementación** | *daemon/ & src/* | Backend Node.js en streaming SSE, telemetría SNMP v2c, MeshCentral wrapper y panel web reactivo. | En desarrollo |

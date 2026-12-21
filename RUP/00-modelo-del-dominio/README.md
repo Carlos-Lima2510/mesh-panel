@@ -40,7 +40,7 @@ Instancia canónica que valida el modelo reflejando la coexistencia de ambos swi
 
 ## 3. Diagrama de Estados del Host
 
-Modela el ciclo de vida operacional y telemático del equipo informático (`STANDBY`, `OPERATIVO`, `FALLO_LOGICO`, `DESCONECTADO`), estructurado bajo el superestado `Conectado a Red de la Universidad` para evitar solapamiento de transiciones físicas y lógicas.
+Modela el ciclo de vida operacional y telemático del equipo informático (`STANDBY`, `OPERATIVO`, `FALLO_LOGICO`, `DESCONECTADO`), estructurado bajo el superestado `Conectado a Red de la Universidad` para evitar solapamiento de transiciones físicas y lógicas. El apagado remoto (`apagarPuesto()`) se ejecuta mediante **MeshAgent** y solo está disponible en `OPERATIVO`; en `STANDBY`, `FALLO_LOGICO` y `DESCONECTADO` no puede activarse.
 
 <div align="center">
   <img src="../../images/00-modelo-del-dominio/diagrama-estados/diagrama-estados-host.svg" alt="Diagrama de Estados del Host" />
@@ -63,8 +63,8 @@ Modela la alternancia del contexto operativo del aula entre sesión ordinaria (`
 ## 5. Decisiones Arquitectónicas y de Dominio (ADR)
 
 * **[ADR-001: Justificación y Acotamiento de Acciones, Trazabilidad y Rol Administrador](../../docs/adr/ADR-001-acotamiento-acciones-trazabilidad.md)**: Justificación del acotamiento del rol Administrador, la retirada de la clase Acción y el patrón transaccional alternativo para auditoría.
-* **[ADR-002: Acotamiento de Control de Energía (WoL vs. Apagado), Realidad Hardware Dell y Justificación Científica](../../docs/adr/ADR-002-acotamiento-control-energia-hardware.md)**: Justificación técnico-científica del retiro de apagado remoto por limitación física de hardware Dell OptiPlex (sin Intel AMT), asimetría de red y bifurcación de encendido.
-* **[ADR-003: Arquitectura de Remediación de Red y GPO Startup](../../docs/adr/ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md)**: *(Parcialmente superado por ADR-004 en lo relativo al Switch)* Justificación de la inviabilidad de remediación remota bajo demanda por destino compartido (*fate sharing*) y adopción del script de inicio con rollback transaccional para proteger prácticas de alumnos.
+* **[ADR-002: Acotamiento de Control de Energía (WoL vs. Apagado), Realidad Hardware Dell y Justificación Científica](../../docs/adr/ADR-002-acotamiento-control-energia-hardware.md)**: Justificación técnico-científica de que el apagado remoto solo sea posible vía MeshAgent en estado `OPERATIVO`, por limitación física de hardware Dell OptiPlex (sin Intel AMT), asimetría de red y bifurcación de encendido.
+* **[ADR-003: Arquitectura de Remediación de Red y GPO Startup](../../docs/adr/ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md)**: *(Parcialmente superado por ADR-004 en lo relativo al Switch)* Justificación de la inviabilidad de remediación remota bajo demanda por destino compartido (*fate sharing*) y adopción del script de inicio GPO con remediación DHCP directa e incondicional en cada reinicio.
 * **[ADR-004: Inclusión de la Entidad Switch, Disposición Espacial de Puestos en Cuadrícula y Aulas Híbridas](../../docs/adr/ADR-004-inclusion-switch-asignacion-distribuciones.md)**: Justificación de la inclusión de la entidad `Switch` con responsabilidades de capacidad y no-colisión, soporte para aulas híbridas (subgrupos en red docente y aislada simultáneamente) y modelado espacial directo en `Puesto` (`fila`, `columna`, pasillo central) aplicando YAGNI para descartar entidades intermedias.
 * **[Matriz Documental General del Proyecto](../../docs/matriz-documental-general.md)**: Marco general de revisión sistemática y base documental de literatura técnica (2016-2026).
   * **[Matriz Específica: Control de Energía y Apagado](../../docs/matrices-documentales/matriz-referencias-apagado.md)**: Evaluación sistemática de literatura sobre mecanismos de control energético con agente, fuera de banda y sin agente.
@@ -75,28 +75,23 @@ Modela la alternancia del contexto operativo del aula entre sesión ordinaria (`
 
 ## 6. Flujo de Autorreparación de Red al Arranque (GPO Startup)
 
-Complementa al autómata del `Host` y materializa el patrón transaccional con *rollback* definido en **[ADR-003](../../docs/adr/ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md)** mediante el script **[gpo-remediacion-red.ps1](../../scripts/gpo-remediacion-red.ps1)** (ejecutado al inicio bajo `NT AUTHORITY\SYSTEM`):
+Complementa al autómata del `Host` y materializa la remediación DHCP directa e incondicional en cada inicio o reinicio definida en **[ADR-003](../../docs/adr/ADR-003-arquitectura-remediacion-gpo-exclusion-switch.md)** mediante el script **[gpo-remediacion-red.ps1](../../scripts/gpo-remediacion-red.ps1)** (ejecutado al arranque bajo `NT AUTHORITY\SYSTEM` sin comprobaciones preventivas de enlace ni conservación de estado):
 
 ```mermaid
 flowchart TD
-    A["Enciende el ordenador (antes de entrar el usuario)"] --> B{"¿Tiene algún cable de red enchufado?"}
+    A["Inicio o reinicio del ordenador (GPO Startup bajo SYSTEM antes de iniciar sesión)"] --> B["Detecta la tarjeta Ethernet física real (incluyendo ocultas o deshabilitadas, sin comprobar si hay cable)"]
+    B --> C{"¿Estaba deshabilitada la tarjeta en Windows?"}
 
-    B -- "No" --> C1["Sin cable -> No hace nada y deja el equipo como estaba"]
+    C -- "Sí" --> D["La vuelve a habilitar y espera 1,5 s a que levante el controlador"]
+    C -- "No" --> E["Fuerza IPv4, puerta de enlace y DNS en modo automático (DHCP)"]
+    D --> E
 
-    B -- "Sí" --> D["Guarda en memoria cómo estaba configurado el equipo"]
-    D --> E["Pregunta por el cable si está conectado a la red de la universidad"]
-    E --> F["Espera respuesta (2 s si es la universidad, hasta 60 s si nadie responde)"]
+    E --> F["Recicla el adaptador de red (disable / enable) para limpiar estado y renegociar"]
+    F --> G{"Resultado según el cable físico"}
 
-    F --> G{"¿Respondió la red de la universidad?"}
+    G -- "Conectado a red universitaria" --> H1["Obtiene concesión DHCP universitaria -> Equipo listo para clase (OPERATIVO)"]
+    G -- "Conectado a red aislada de prácticas" --> H2["Queda sin IP estática residual y en modo automático -> Listo para nueva práctica"]
+    G -- "Sin cable conectado" --> H3["Interfaz ya saneada en DHCP -> Tomará IP automáticamente al enchufar el cable"]
 
-    G -- "Sí" --> H{"¿Tenía una IP manual de prácticas?"}
-    H -- "Sí" --> C2A["Volvió de prácticas al cable correcto -> Borra la IP de prácticas y lo deja automático para clase"]
-    H -- "No" --> C2B["Arranque normal en clase -> Confirma la red automática y queda listo para clase"]
-
-    G -- "No (está en la red aislada)" --> J{"¿Tenía una IP manual de prácticas?"}
-    J -- "Sí" --> C3["Reinició en mitad de prácticas -> Da marcha atrás y devuelve su IP manual para no romper la práctica"]
-    J -- "No" --> C4["Cable equivocado pero ya en automático -> Lo deja en automático esperando el cable correcto"]
-
-    D -. "Si ocurre un fallo inesperado" .-> C5["Camino 5: Registra un aviso sin bloquear el arranque del equipo"]
-    E -. "Si ocurre un fallo inesperado" .-> C5
+    F -. "Si ocurre un fallo inesperado" .-> I["Salvaguarda finally: garantiza que la tarjeta quede habilitada (preserva WoL S5 y SNMP) sin bloquear el arranque"]
 ```

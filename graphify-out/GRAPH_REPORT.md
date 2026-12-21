@@ -1,17 +1,18 @@
-# Graph Report - mesh-panel  (2026-11-24)
+# Graph Report - mesh-panel  (2026-12-22)
 
 ## Corpus Check
-- 71 files · ~76,473 words
+- 72 files · ~78,252 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 21 file(s) not represented in the graph (top: .puml 16, .example 1, (none) 1)
+- Unclassified: 23 file(s) not represented in the graph (top: .puml 18, .example 1, (none) 1)
+- WARNING: 23 of 114 files seen (20%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 626 nodes · 890 edges · 54 communities (24 shown, 30 thin omitted)
+- 627 nodes · 890 edges · 55 communities (24 shown, 31 thin omitted)
 - Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 64 edges (avg confidence: 0.9)
 - Token cost: 177,006 input · 6,991 output
 
 ## Graph Freshness
-- Built from commit: `2a3fb205`
+- Built from commit: `5c69bfd0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -79,14 +80,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `6.2. Ancla de Identidad y Encendido Determinista (WoL en Standby S5)` --references--> `Puesto`  [INFERRED]
   docs/matrices-documentales/matriz-evaluacion-mecanismos-observabilidad.md → daemon/domain/Puesto.js
-- `Referencias` --references--> `Host`  [INFERRED]
-  RUP/01-requisitos/01-detalle-casos-uso/asignarPuestosASwitch/README.md → daemon/domain/Host.js
-- `Referencias` --references--> `Host`  [INFERRED]
-  RUP/01-requisitos/01-detalle-casos-uso/cambiarModo/README.md → daemon/domain/Host.js
+- `Referencias` --references--> `Accion`  [INFERRED]
+  RUP/01-requisitos/01-detalle-casos-uso/consultarDetallePuesto/README.md → daemon/domain/Accion.js
+- `Referencias` --references--> `Estado`  [INFERRED]
+  RUP/01-requisitos/01-detalle-casos-uso/consultarDetallePuesto/README.md → daemon/domain/estado/Estado.js
 - `Referencias` --references--> `Host`  [INFERRED]
   RUP/01-requisitos/01-detalle-casos-uso/consultarDetallePuesto/README.md → daemon/domain/Host.js
-- `Referencias` --references--> `Host`  [INFERRED]
-  RUP/01-requisitos/01-detalle-casos-uso/consultarEstadoPuestos/README.md → daemon/domain/Host.js
+- `Referencias` --references--> `Laboratorio`  [INFERRED]
+  RUP/01-requisitos/01-detalle-casos-uso/consultarDetallePuesto/README.md → daemon/domain/Laboratorio.js
 
 ## Import Cycles
 - None detected.
@@ -98,7 +99,7 @@
 - **Rationale for Discarding OOB/Agent-based Shutdown** — ref_02_wijekoon_2011, ref_09_agarwal_2009, ref_10_ruan_2014, opsys_zero_touch_architecture [EXTRACTED 1.00]
 - **Observability and Diagnosis Flow** — domain_estado_evaluadorestado, cu_consultarestadopuestos, cu_consultardetallepuesto [INFERRED 0.85]
 
-## Communities (54 total, 30 thin omitted)
+## Communities (55 total, 31 thin omitted)
 
 ### Community 0 - "app.js"
 Cohesion: 0.03
@@ -198,8 +199,8 @@ Nodes (23): 1. Planteamiento del Problema y Origen del Debate Técnico, 2. Matri
 
 ## Knowledge Gaps
 - **17 isolated node(s):** `ADR-0004`, `OpSys - Supervisión de Laboratorio`, `Modal: Detalle de Puesto`, `Button: Consultar estado`, `Button: Dimensionar` (+12 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 349 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **30 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 350 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **31 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_

@@ -48,6 +48,7 @@ El Administrador selecciona una tarjeta de puesto en el cuadro de mando general 
    * Justificación técnica clara y comprensible del porqué del estado resultante según la correlación de Capa 1 y Capa 7 con el modo operativo del aula.
 4. **Acciones contextuales y remediación:**
    * **Encendido remoto (`[ ⚡ Enviar Wake-on-LAN ]`):** Habilitado en reposo `STANDBY` o `AMARILLO`. En puestos `OPERATIVO` (encendidos), figura explícitamente **desactivado** (`[ ⚡ Enviar Wake-on-LAN (Desactivado) ]`) para prevenir órdenes redundantes.
+   * **Apagado remoto (`[ 🛑 Apagar ]`):** Habilitado únicamente en puestos `OPERATIVO` (requiere MeshAgent conectado). En `STANDBY`, `FALLO_LOGICO` y `DESCONECTADO` figura deshabilitado.
    * **Cierre de ficha (`[ ✖ Cerrar ]`):** Cierra el modal de inspección y retorna al cuadro de mando panorámico (`SISTEMA_DISPONIBLE`).
 
 ### Conversación detallada
@@ -58,7 +59,7 @@ El Administrador selecciona una tarjeta de puesto en el cuadro de mando general 
 | :--- | :--- | :--- | :--- |
 | **Administrador** | solicita consultar detalle de un puesto |||
 || **Sistema** | presenta | • ficha técnica, cableado y diagnóstico pormenorizado del puesto<br>• datos del puesto:<br>&nbsp;&nbsp;• dirección IP<br>&nbsp;&nbsp;• dirección MAC<br>&nbsp;&nbsp;• estado del agente<br>&nbsp;&nbsp;• switch mapeado<br>&nbsp;&nbsp;• puerto del switch |
-|| **Sistema** | permite solicitar | • encender puesto (WoL)<br>• cerrar detalle |
+|| **Sistema** | permite solicitar | • encender puesto (WoL)<br>• apagar puesto (solo en estado Operativo)<br>• cerrar detalle |
 
 #### Flujo alternativo (Fallo de lectura o puesto no encontrado)
 
@@ -72,6 +73,7 @@ El Administrador selecciona una tarjeta de puesto en el cuadro de mando general 
   * `SISTEMA_DISPONIBLE --> PUESTO_ABIERTO : consultarDetallePuesto()`
   * `PUESTO_ABIERTO --> SISTEMA_DISPONIBLE : consultarEstadoPuestos()`
   * `PUESTO_ABIERTO --> PUESTO_ABIERTO : encenderPuesto()`
+  * `PUESTO_ABIERTO --> PUESTO_ABIERTO : apagarPuesto()`
 * **Modelo del dominio:** `Laboratorio`, `Puesto`, `Host`, `Switch`, `Red`, `Estado`, `Accion`
 * **Decisiones arquitectónicas:**
   * [ADR-001: Justificación y Acotamiento de Acciones, Trazabilidad y Rol Administrador](../../../../docs/adr/ADR-001-acotamiento-acciones-trazabilidad.md)

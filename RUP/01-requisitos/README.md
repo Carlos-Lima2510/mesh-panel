@@ -22,12 +22,14 @@ La disciplina de Requisitos se divide en dos niveles complementarios de modelado
 
 ```text
 RUP/01-requisitos/
-├── 00-actores-casos-uso/          # Modelo global de actores, catálogo de CUs y navegación
-│   ├── README.md                  # Documento concentrador de actores y contexto
-│   ├── actoresCasosUsoAdmin.puml  # Diagrama de Actores y Casos de Uso
-│   └── diagrama-de-contexto.puml  # Diagrama de Contexto de la interfaz
-└── 01-detalle-casos-uso/          # Fichas detalladas y prototipos por caso de uso
-    └── consultarEstadoPuestos/    # Ficha, especificación formal y wireframe
+├── 00-actores-casos-uso/              # Modelo global de actores, catálogo de CUs y navegación
+│   ├── README.md                      # Documento concentrador de actores y contexto
+│   ├── actoresCasosUsoAdmin.puml      # Diagrama de Actores y Casos de Uso (Administrador)
+│   ├── actoresCasosUsoProfesor.puml   # Diagrama de Actores y Casos de Uso (Profesor)
+│   ├── diagrama-de-contexto.puml      # Diagrama de Contexto del Administrador
+│   └── diagramaContextoProfesor.puml  # Diagrama de Contexto del Profesor
+└── 01-detalle-casos-uso/              # Fichas detalladas y prototipos por caso de uso
+    └── consultarEstadoPuestos/        # Ficha, especificación formal y wireframe
 ```
 
 ---
@@ -36,9 +38,9 @@ RUP/01-requisitos/
 
 ### [00 - Actores, Catálogo y Diagrama de Contexto](00-actores-casos-uso/README.md)
 * **Contenido:**
-  * Identificación y caracterización estricta de actores (`UsuarioNoLogueado` y `Administrador`), excluyendo sistemas externos según la frontera del sistema.
-  * Catálogo consolidado de los **8 casos de uso** del sistema organizados por áreas funcionales.
-  * Diagrama de Contexto de la interfaz de usuario (`SESION_CERRADA`, `SISTEMA_DISPONIBLE`, `PUESTO_ABIERTO`).
+  * Identificación y caracterización estricta de actores (`UsuarioNoLogueado`, `Administrador` y `Profesor`), excluyendo sistemas externos según la frontera del sistema.
+  * Catálogo consolidado de los **9 casos de uso** del sistema organizados por áreas funcionales y diferenciados por rol.
+  * Diagramas de Contexto de la interfaz de usuario diferenciados por rol (`SESION_CERRADA`, `SISTEMA_DISPONIBLE`, `PUESTO_ABIERTO`).
   * Matriz de trazabilidad con decisiones arquitectónicas (**ADR-001**, **ADR-002**, **ADR-004**).
 * 👉 **[Acceder al Modelo de Actores y Diagrama de Contexto](00-actores-casos-uso/README.md)**
 
@@ -49,5 +51,5 @@ RUP/01-requisitos/
   * Especificación formal paso a paso mediante diagramas de estados (gramática estricta de interacción Actor-Sistema con nodos `<<choice>>`).
   * Prototipos navegables de interfaz de usuario diseñados en PlantUML Salt.
   * Fichas descriptivas normalizadas con atributos, objetivos, pre/postcondiciones y referencias.
-  * Tabla de seguimiento del estado de detallado de los 8 casos de uso.
+  * Tabla de seguimiento del estado de detallado de los 9 casos de uso.
 * 👉 **[Acceder al Detalle de Casos de Uso y Prototipos](01-detalle-casos-uso/README.md)**

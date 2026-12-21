@@ -13,6 +13,7 @@ UsuarioNoLogueado -- iniciarSesion
 usecase consultarEstadoPuestos as "consultarEstadoPuestos()"
 usecase consultarDetallePuesto as "consultarDetallePuesto()"
 usecase encenderPuesto as "encenderPuesto()"
+usecase apagarPuesto as "apagarPuesto()"
 usecase asignarPuestosASwitch as "asignarPuestosASwitch()"
 usecase dimensionarCuadricula as "dimensionarCuadricula()"
 usecase cambiarModo as "cambiarModo()"
@@ -20,6 +21,7 @@ usecase cambiarModo as "cambiarModo()"
 Administrador -- consultarEstadoPuestos
 Administrador -- consultarDetallePuesto
 Administrador -- encenderPuesto
+Administrador -- apagarPuesto
 Administrador -- asignarPuestosASwitch
 Administrador -- dimensionarCuadricula
 Administrador -- cerrarSesion
