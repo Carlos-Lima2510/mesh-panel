@@ -65,6 +65,8 @@ class Host {
         speed: this.enlaceFisico.speed,
         source: this.enlaceFisico.source
       },
+      switch_id: sw ? sw.id : null,
+      switch_ip: sw ? sw.ipGestion : null,
       switch_asignado: sw ? sw.nombre : null,
       red_asignada: this.red ? this.red.nombre : (sw && sw.red ? sw.red.nombre : 'No identificada'),
       modo_laboratorio: modoLaboratorio,

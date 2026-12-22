@@ -18,6 +18,7 @@ const meshAdapter = new MeshCentralAdapter({
   user: config.meshUser,
   pass: config.meshPass
 });
+meshAdapter.iniciarConexionPersistente();
 
 const networkProvider = config.switchMode === 'simulado'
   ? new SimulatedSwitchProvider()
@@ -69,6 +70,21 @@ const router = registrarRutas({
 
 const server = http.createServer((req, res) => router.handle(req, res));
 
+let pushRefreshTimer = null;
+meshAdapter.onEventoNodo((ev) => {
+  if (pushRefreshTimer) clearTimeout(pushRefreshTimer);
+  pushRefreshTimer = setTimeout(async () => {
+    pushRefreshTimer = null;
+    try {
+      const lab = await laboratorioService.obtenerLaboratorio({ forzar: true });
+      if (sseBroadcaster.tieneClientes()) {
+        sseBroadcaster.difundir('INIT', { laboratorio: lab.toJSON() });
+      }
+      console.log(`[⚡] [SSE Push] Evento MeshCentral '${ev.action}' procesado y difundido al instante.`);
+    } catch (_) {}
+  }, 80);
+});
+
 const pollTimer = setInterval(async () => {
   if (sseBroadcaster.tieneClientes()) {
     try {
@@ -85,6 +101,8 @@ server.listen(PORT, () => {
 
 function apagarGracefully() {
   clearInterval(pollTimer);
+  if (pushRefreshTimer) clearTimeout(pushRefreshTimer);
+  meshAdapter.cerrar();
   server.close(() => {
     process.exit(0);
   });
