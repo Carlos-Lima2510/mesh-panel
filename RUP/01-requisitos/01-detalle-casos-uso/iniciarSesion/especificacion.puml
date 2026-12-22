@@ -1,0 +1,71 @@
+@startuml especificacion
+
+skinparam linetype polyline
+
+state SESION_CERRADA
+state SISTEMA_DISPONIBLE
+state SESION_CERRADA_SALIDA as "SESION_CERRADA"
+
+SESION_CERRADA -[#green]-> iniciarSesion
+note on link
+<b>UsuarioNoLogueado</b> solicita iniciar sesión
+end note
+
+state iniciarSesion as "iniciarSesion()" {
+
+    state " " as IntroduciendoCredenciales
+    state c <<choice>>
+
+    [*] -[#green]-> IntroduciendoCredenciales
+    note on link
+    <b>Sistema</b> presenta formulario de acceso al panel
+    <b>Sistema</b> permite introducir:
+    • usuario
+    • contraseña
+    <b>Sistema</b> permite solicitar:
+    • iniciar sesión
+    end note
+
+    IntroduciendoCredenciales -[#green]-> c
+    note on link
+    <b>UsuarioNoLogueado</b> introduce:
+    • usuario
+    • contraseña
+    <b>UsuarioNoLogueado</b> solicita iniciar sesión
+    end note
+
+    c -[#green]-> [*]
+    note on link
+    [credenciales válidas para rol Administrador o Profesor]
+    <b>Sistema</b> presenta el cuadro de mando del laboratorio acorde al rol autenticado
+    end note
+
+    c -[#orange]-> [*]
+    note on link
+    [campos vacíos o formato de credenciales inválido]
+    <b>Sistema</b> presenta aviso solicitando completar los datos de acceso
+    end note
+
+    c -[#red]-> [*]
+    note on link
+    [credenciales incorrectas o usuario no autorizado]
+    <b>Sistema</b> presenta mensaje de error de autenticación
+    end note
+}
+
+iniciarSesion -[#green]-> SISTEMA_DISPONIBLE
+note on link
+sesión iniciada con rol Administrador o Profesor
+end note
+
+iniciarSesion -[#orange]-> SESION_CERRADA_SALIDA
+note on link
+aviso de validación, permanece sin autenticar
+end note
+
+iniciarSesion -[#red]-> SESION_CERRADA_SALIDA
+note on link
+acceso denegado, permanece sin autenticar
+end note
+
+@enduml

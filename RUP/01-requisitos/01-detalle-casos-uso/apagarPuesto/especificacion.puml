@@ -1,0 +1,86 @@
+@startuml especificacion
+
+skinparam linetype polyline
+
+state SISTEMA_DISPONIBLE
+state PUESTO_ABIERTO
+state CONTEXTO_SALIDA as "SISTEMA_DISPONIBLE / PUESTO_ABIERTO"
+
+SISTEMA_DISPONIBLE -[#green]-> apagarPuesto
+note on link
+<b>Administrador</b> solicita apagar puesto o selección de puestos desde cuadrícula
+end note
+
+PUESTO_ABIERTO -[#green]-> apagarPuesto
+note on link
+<b>Administrador</b> solicita apagar puesto desde ficha de detalle
+end note
+
+state apagarPuesto as "apagarPuesto()" {
+
+    state c <<choice>>
+    state " " as ConfirmandoApagado
+    state cResultado <<choice>>
+
+    [*] -[#green]-> c
+
+    c -[#red]-> [*]
+    note on link
+    [puesto no Operativo o sin puestos Operativos seleccionados]
+    <b>Sistema</b> presenta aviso indicando que el apagado remoto solo está disponible en puestos en estado Operativo
+    end note
+
+    c -[#green]-> ConfirmandoApagado
+    note on link
+    [puesto o puestos elegibles en estado Operativo]
+    <b>Sistema</b> presenta:
+    • diálogo de confirmación de apagado remoto
+    • relación de puestos Operativos afectados
+    <b>Sistema</b> permite solicitar:
+    • confirmar apagado
+    • cancelar apagado
+    end note
+
+    ConfirmandoApagado -[#orange]-> [*]
+    note on link
+    [solicitud cancelada por el operador]
+    <b>Administrador</b> solicita cancelar apagado
+    <b>Sistema</b> presenta pantalla de origen manteniendo los puestos sin cambios
+    end note
+
+    ConfirmandoApagado -[#green]-> cResultado
+    note on link
+    <b>Administrador</b> solicita confirmar apagado
+    end note
+
+    cResultado -[#green]-> [*]
+    note on link
+    [orden aceptada por el puesto Operativo]
+    <b>Sistema</b> presenta:
+    • confirmación de orden de apagado remoto enviada
+    • puesto actualizado en estado Standby al completarse el apagado
+    end note
+
+    cResultado -[#red]-> [*]
+    note on link
+    [pérdida de comunicación o fallo al emitir la orden]
+    <b>Sistema</b> presenta mensaje de error en el apagado remoto
+    end note
+}
+
+apagarPuesto -[#green]-> CONTEXTO_SALIDA
+note on link
+orden de apagado emitida y vista actualizada
+end note
+
+apagarPuesto -[#orange]-> CONTEXTO_SALIDA
+note on link
+solicitud cancelada, retorno sin cambios
+end note
+
+apagarPuesto -[#red]-> CONTEXTO_SALIDA
+note on link
+aviso o error presentado, sin cambios
+end note
+
+@enduml

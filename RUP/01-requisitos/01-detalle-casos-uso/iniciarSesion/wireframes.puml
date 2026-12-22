@@ -1,0 +1,26 @@
+@startsalt wireframes
+skinparam dpi 150
+skinparam defaultFontName sans-serif
+{+
+  <b>OpSys</b> - Supervisión de Laboratorio
+  --
+  {^"<b> Acceso al Panel de Control </b>"
+    {
+      <i>Introduzca sus credenciales de acceso al laboratorio:</i>
+    }
+    --
+    {
+      <b>Usuario:</b>    | " admin              "
+      <b>Contraseña:</b> | " ••••••••••         "
+    }
+    --
+    {
+      <i>Roles autorizados: Administrador / Profesor</i>
+    }
+    --
+    {
+      <color:transparent>__________________________________________________</color> | [ <b>🔐 Iniciar Sesión</b> ]
+    }
+  }
+}
+@endsalt

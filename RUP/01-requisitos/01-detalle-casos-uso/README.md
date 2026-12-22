@@ -31,10 +31,10 @@ Cada caso de uso se documenta en su propia carpeta bajo una estructura formal un
 | **CU-03** | **`cambiarModo()`** | `SISTEMA_DISPONIBLE` | `Administrador` / `Profesor` | [Ficha](cambiarModo/README.md) | [wireframes.svg](../../../images/01-requisitos/01-detalle-casos-uso/cambiarModo/wireframes.svg) | 🟢 Completado |
 | **CU-04** | **`asignarPuestosASwitch()`** | `SISTEMA_DISPONIBLE` | `Administrador` | [Ficha](asignarPuestosASwitch/README.md) | [wireframes.svg](../../../images/01-requisitos/01-detalle-casos-uso/asignarPuestosASwitch/wireframes.svg) | 🟢 Completado |
 | **CU-05** | **`dimensionarCuadricula()`** | `SISTEMA_DISPONIBLE` | `Administrador` | [Ficha](dimensionarCuadricula/README.md) | [wireframes.svg](../../../images/01-requisitos/01-detalle-casos-uso/dimensionarCuadricula/wireframes.svg) | 🟢 Completado |
-| **CU-06** | **`encenderPuesto()`** | `SISTEMA_DISPONIBLE` / `PUESTO_ABIERTO` | `Administrador` / `Profesor` | *Pendiente* | *Pendiente* | ⚪ Pendiente |
-| **CU-07** | **`apagarPuesto()`** | `SISTEMA_DISPONIBLE` / `PUESTO_ABIERTO` | `Administrador` / `Profesor` | *Pendiente* | *Pendiente* | ⚪ Pendiente |
-| **CU-08** | **`iniciarSesion()`** | `SESION_CERRADA` | `UsuarioNoLogueado` | *Pendiente* | *Pendiente* | ⚪ Pendiente |
-| **CU-09** | **`cerrarSesion()`** | `SISTEMA_DISPONIBLE` | `Administrador` / `Profesor` | *Pendiente* | *Pendiente* | ⚪ Pendiente |
+| **CU-06** | **`encenderPuesto()`** | `SISTEMA_DISPONIBLE` / `PUESTO_ABIERTO` | `Administrador` / `Profesor` | [Ficha](encenderPuesto/README.md) | [wireframes.svg](../../../images/01-requisitos/01-detalle-casos-uso/encenderPuesto/wireframes.svg) | 🟢 Completado |
+| **CU-07** | **`apagarPuesto()`** | `SISTEMA_DISPONIBLE` / `PUESTO_ABIERTO` | `Administrador` / `Profesor` | [Ficha](apagarPuesto/README.md) | [wireframes.svg](../../../images/01-requisitos/01-detalle-casos-uso/apagarPuesto/wireframes.svg) | 🟢 Completado |
+| **CU-08** | **`iniciarSesion()`** | `SESION_CERRADA` | `UsuarioNoLogueado` | [Ficha](iniciarSesion/README.md) | [wireframes.svg](../../../images/01-requisitos/01-detalle-casos-uso/iniciarSesion/wireframes.svg) | 🟢 Completado |
+| **CU-09** | **`cerrarSesion()`** | `SISTEMA_DISPONIBLE` | `Administrador` / `Profesor` | [Ficha](cerrarSesion/README.md) | [wireframes.svg](../../../images/01-requisitos/01-detalle-casos-uso/cerrarSesion/wireframes.svg) | 🟢 Completado |
 
 ---
 

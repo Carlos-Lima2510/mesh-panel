@@ -1,0 +1,67 @@
+@startuml especificacion
+
+skinparam linetype polyline
+
+state SISTEMA_DISPONIBLE
+state SESION_CERRADA
+state SISTEMA_DISPONIBLE_SALIDA as "SISTEMA_DISPONIBLE"
+
+SISTEMA_DISPONIBLE -[#green]-> cerrarSesion
+note on link
+<b>Administrador</b> solicita cerrar sesión
+end note
+
+state cerrarSesion as "cerrarSesion()" {
+
+    state " " as ConfirmandoCierre
+    state c <<choice>>
+
+    [*] -[#green]-> ConfirmandoCierre
+    note on link
+    <b>Sistema</b> presenta diálogo de confirmación de cierre de sesión
+    <b>Sistema</b> permite solicitar:
+    • confirmar cierre de sesión
+    • cancelar cierre de sesión
+    end note
+
+    ConfirmandoCierre -[#orange]-> [*]
+    note on link
+    [solicitud cancelada por el operador]
+    <b>Administrador</b> solicita cancelar cierre de sesión
+    <b>Sistema</b> presenta el cuadro de mando manteniendo la sesión activa
+    end note
+
+    ConfirmandoCierre -[#green]-> c
+    note on link
+    <b>Administrador</b> solicita confirmar cierre de sesión
+    end note
+
+    c -[#green]-> [*]
+    note on link
+    [cierre de sesión completado]
+    <b>Sistema</b> presenta la pantalla de acceso con la sesión cerrada
+    end note
+
+    c -[#red]-> [*]
+    note on link
+    [fallo de comunicación al revocar la sesión]
+    <b>Sistema</b> presenta mensaje de error en el cierre de sesión
+    end note
+}
+
+cerrarSesion -[#green]-> SESION_CERRADA
+note on link
+sesión finalizada, retorno a acceso inicial
+end note
+
+cerrarSesion -[#orange]-> SISTEMA_DISPONIBLE_SALIDA
+note on link
+cierre cancelado, sesión permanece activa
+end note
+
+cerrarSesion -[#red]-> SISTEMA_DISPONIBLE_SALIDA
+note on link
+aviso de error, sesión permanece activa
+end note
+
+@enduml

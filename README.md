@@ -39,7 +39,7 @@ Página concentradora de los artefactos RUP de OpSys: desde aquí se llega a cad
 
 |Fase|Índice|Casos de uso con ficha|
 |-|-|:-:|
-|Requisitos|[Requisitos](/RUP/01-requisitos/README.md)|Actores y 9 Casos de Uso definidos|
+|Requisitos|[Requisitos](/RUP/01-requisitos/README.md)|Actores y 9 Casos de Uso detallados (9/9)|
 |Análisis|Análisis / casos de uso|Pendiente|
 |Diseño|Diseño / casos de uso|Pendiente|
 |Desarrollo|Desarrollo|Pendiente|

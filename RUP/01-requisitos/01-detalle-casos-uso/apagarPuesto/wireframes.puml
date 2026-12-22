@@ -1,0 +1,26 @@
+@startsalt wireframes
+skinparam dpi 150
+skinparam defaultFontName sans-serif
+{+
+  --
+  {^"<b> Confirmar Apagado Remoto </b>"
+    {
+      ⚠️ <b>¿Confirmas el apagado remoto de los siguientes puestos Operativos?</b>
+    }
+    --
+    {#
+      <b>Puesto</b> | <b>Host</b> | <b>Estado</b> | <b>Dirección IPv4</b> | <b>Agente</b>
+      #02 | PC-02 | 🟢 OPERATIVO | 10.10.136.102 | 🪟 En línea
+      #04 | PC-04 | 🟢 OPERATIVO | 10.10.136.104 | 🪟 En línea
+    }
+    --
+    {
+      <i>Nota: El apagado remoto solo está disponible en puestos OPERATIVOS con agente en línea.</i>
+    }
+    --
+    {
+      [ <b>🛑 Confirmar Apagado</b> ] | <color:transparent>__________________________________________________</color> | [ Cancelar ]
+    }
+  }
+}
+@endsalt

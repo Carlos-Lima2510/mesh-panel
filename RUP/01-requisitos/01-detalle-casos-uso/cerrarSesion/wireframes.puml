@@ -1,0 +1,21 @@
+@startsalt wireframes
+skinparam dpi 150
+skinparam defaultFontName sans-serif
+{+
+  --
+  {^"<b> Confirmar Cierre de Sesión </b>"
+    {
+      🚪 <b>¿Deseas cerrar la sesión activa en OpSys?</b>
+    }
+    --
+    {
+      <b>Operador actual:</b> | Administrador
+      <i>Al confirmar, deberás volver a autenticarte para operar en el laboratorio.</i>
+    }
+    --
+    {
+      [ <b>🚪 Cerrar Sesión</b> ] | <color:transparent>________________________________________</color> | [ Cancelar ]
+    }
+  }
+}
+@endsalt

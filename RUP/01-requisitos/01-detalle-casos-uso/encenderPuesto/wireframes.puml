@@ -1,0 +1,26 @@
+@startsalt wireframes
+skinparam dpi 150
+skinparam defaultFontName sans-serif
+{+
+  --
+  {^"<b> Encendido Remoto de Puestos (Wake-on-LAN) </b>"
+    {
+      <b>Resultado de la solicitud:</b> | 🟢 <b>Orden de encendido remoto emitida correctamente (2 puestos)</b>
+    }
+    --
+    {#
+      <b>Puesto</b> | <b>Host</b> | <b>Estado Previo</b> | <b>Dirección MAC</b> | <b>Switch / Boca</b>
+      #03 | PC-03 | ⚫ STANDBY | 20:88:10:71:F8:E4 | 10.10.136.13 (port03)
+      #12 | PC-12 | ⚫ STANDBY | 20:88:10:71:F8:ED | 10.10.136.13 (port12)
+    }
+    --
+    {
+      <i>Los puestos iniciarán su secuencia de arranque y actualizarán su estado en el cuadro de mando al conectar el agente.</i>
+    }
+    --
+    {
+      <color:transparent>________________________________________________________________________</color> | [ <b>Aceptar</b> ]
+    }
+  }
+}
+@endsalt

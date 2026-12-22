@@ -1,0 +1,62 @@
+@startuml especificacion
+
+skinparam linetype polyline
+
+state SISTEMA_DISPONIBLE
+state PUESTO_ABIERTO
+state CONTEXTO_SALIDA as "SISTEMA_DISPONIBLE / PUESTO_ABIERTO"
+
+SISTEMA_DISPONIBLE -[#green]-> encenderPuesto
+note on link
+<b>Administrador</b> solicita encender puesto o selección de puestos desde cuadrícula
+end note
+
+PUESTO_ABIERTO -[#green]-> encenderPuesto
+note on link
+<b>Administrador</b> solicita encender puesto desde ficha de detalle
+end note
+
+state encenderPuesto as "encenderPuesto()" {
+
+    state c <<choice>>
+
+    [*] -[#green]-> c
+
+    c -[#green]-> [*]
+    note on link
+    [puesto o puestos elegibles en estado Standby o con enlace físico activo sin sesión de agente]
+    <b>Sistema</b> presenta:
+    • confirmación de emisión de orden de encendido remoto
+    • relación de puestos incluidos en la orden
+    • estado actualizado del puesto tras el arranque
+    end note
+
+    c -[#orange]-> [*]
+    note on link
+    [sin puestos elegibles seleccionados o puesto ya en estado Operativo]
+    <b>Sistema</b> presenta aviso informativo indicando que no hay puestos elegibles para encendido remoto
+    end note
+
+    c -[#red]-> [*]
+    note on link
+    [puesto Desconectado sin enlace físico o fallo de comunicación]
+    <b>Sistema</b> presenta mensaje de error en el encendido remoto
+    end note
+}
+
+encenderPuesto -[#green]-> CONTEXTO_SALIDA
+note on link
+orden de encendido emitida y vista actualizada
+end note
+
+encenderPuesto -[#orange]-> CONTEXTO_SALIDA
+note on link
+aviso informativo presentado, sin emisión de orden
+end note
+
+encenderPuesto -[#red]-> CONTEXTO_SALIDA
+note on link
+mensaje de error presentado, estado sin cambios
+end note
+
+@enduml
