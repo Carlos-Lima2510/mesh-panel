@@ -1,8 +1,8 @@
 {
   "daemon/application/LaboratorioService.js": {
-    "mtime": 1797978325.7700543,
-    "seen": 1797978329.5505378,
-    "ast_hash": "5ab2b58a412efd2a7be324d55f949348",
+    "mtime": 1798009467.2580664,
+    "seen": 1798009469.1929061,
+    "ast_hash": "5c2f4c8a818e32f29081dfc55da11e2a",
     "semantic_hash": ""
   },
   "daemon/config.js": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "scripts/test-domain.js": {
-    "mtime": 1797976809.3365557,
-    "seen": 1797976812.8160357,
-    "ast_hash": "2e6243399203b91f5a30e69c1a743243",
+    "mtime": 1798009469.4960783,
+    "seen": 1798009472.9780061,
+    "ast_hash": "89d5fdab7936bc83e1e33bf4678fa608",
     "semantic_hash": ""
   },
   "scripts/test-snmp.js": {
@@ -330,9 +330,9 @@
     "semantic_hash": ""
   },
   "src/index.html": {
-    "mtime": 1797978382.9353242,
-    "seen": 1797978389.036232,
-    "ast_hash": "fdd042f2a96681ebec7c38a5d10b67dd",
+    "mtime": 1797978962.1191525,
+    "seen": 1798009469.193173,
+    "ast_hash": "cf291859815dff4d367c6cda05bae878",
     "semantic_hash": ""
   },
   "images/00-modelo-del-dominio/diagrama-clases.svg": {

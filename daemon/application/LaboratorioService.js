@@ -388,7 +388,7 @@ class LaboratorioService {
     const maxPuestos = this.filas * this.columnas;
 
     for (const dev of rawDevices) {
-      const ip = dev.ip || dev.host || null;
+      const ip = dev.defaultRouteIp || dev.ip || dev.host || null;
       if (this.excluirSubred && ip && ip.startsWith(this.excluirSubred)) {
         continue; // Excluir equipos de la red indicada (ej: 172.22.)
       }

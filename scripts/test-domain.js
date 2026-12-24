@@ -585,6 +585,24 @@ const mockNetworkProvider = {
   }
   assert.deepStrictEqual(apagadosInvocados, ['host-operativo']);
 
+  // 14. Verificación de prioridad de defaultRouteIp frente a ip/host NAT (Docker)
+  const serviceNat = new LaboratorioService({
+    meshCentralAdapter: {
+      listarDispositivos: async () => [
+        { id: 'host-nat', name: 'LAB26-WIN11', ip: '172.17.0.1', host: '172.17.0.1', defaultRouteIp: '192.168.122.71', conn: 1 },
+        { id: 'host-sin-default', name: 'UEA-C232', ip: '192.168.122.170', conn: 0 }
+      ]
+    },
+    networkProvider: {
+      obtenerTodosLosPuertos: async () => ({
+        port1: { port: 1, portName: 'port1', link: 'UP', speed: 1000, source: 'snmp_real' }
+      })
+    }
+  });
+  const labNat = await serviceNat.obtenerLaboratorio({ forzar: true });
+  assert.strictEqual(labNat.obtenerHost('host-nat').ip, '192.168.122.71');
+  assert.strictEqual(labNat.obtenerHost('host-sin-default').ip, '192.168.122.170');
+
   console.log('✔ Todas las pruebas unitarias y de integración pasaron con éxito.');
   process.exit(0);
 })();

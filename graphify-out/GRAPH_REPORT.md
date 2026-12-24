@@ -1,7 +1,7 @@
-# Graph Report - mesh-panel  (2026-12-22)
+# Graph Report - mesh-panel  (2026-12-23)
 
 ## Corpus Check
-- 76 files · ~89,000 words
+- 76 files · ~89,108 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 31 file(s) not represented in the graph (top: .puml 26, .example 1, (none) 1)
 - WARNING: 31 of 134 files seen (23%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 177,006 input · 6,991 output
 
 ## Graph Freshness
-- Built from commit: `f80bd2cc`
+- Built from commit: `63e201b5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
