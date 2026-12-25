@@ -377,6 +377,35 @@ body {
   box-shadow: 0 0 14px rgba(37, 99, 235, 0.6);
 }
 
+.btn-action-off {
+  background: rgba(30, 41, 59, 0.8);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  padding: 7px 16px;
+  border-radius: 8px;
+  font-size: 0.83rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+
+.btn-action-off:hover {
+  background: rgba(220, 38, 38, 0.24);
+  border-color: #ef4444;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.btn-action-off.has-selection {
+  background: #dc2626;
+  border-color: #f87171;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(220, 38, 38, 0.55);
+}
+
 .btn-scan {
   background: #1e293b;
   color: #f1f5f9;
@@ -992,6 +1021,41 @@ body {
 
 .btn-card-wol:disabled,
 .btn-card-wol.disabled {
+  background: transparent;
+  border-color: rgba(51, 65, 85, 0.5);
+  color: #475569;
+  cursor: not-allowed;
+  opacity: 0.45;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Botón compacto de apagado remoto en la cabecera de la tarjeta (CU-07) */
+.btn-card-off {
+  background: rgba(220, 38, 38, 0.18);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-radius: 5px;
+  color: #fca5a5;
+  cursor: pointer;
+  font-size: 0.72rem;
+  padding: 2px 6px;
+  line-height: 1;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-card-off:hover:not(:disabled) {
+  background: #dc2626;
+  border-color: #f87171;
+  color: #ffffff;
+  transform: scale(1.1);
+  box-shadow: 0 0 8px rgba(220, 38, 38, 0.5);
+}
+
+.btn-card-off:disabled,
+.btn-card-off.disabled {
   background: transparent;
   border-color: rgba(51, 65, 85, 0.5);
   color: #475569;
@@ -1666,45 +1730,31 @@ body {
   color: #94a3b8;
 }
 
-/* Botón interactivo de Switch Asignado según wireframe RUP */
-.btn-switch-assigned {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 14px;
+/* Selector de Switch Asignado (.13, .42, .39) en modal de detalle */
+.modal-select-switch {
+  width: 100%;
+  max-width: 230px;
+  padding: 6px 10px;
   border-radius: 7px;
   font-size: 0.82rem;
   font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  width: fit-content;
-  border: 1px solid transparent;
-}
-
-.btn-switch-assigned.docente {
   background: rgba(37, 99, 235, 0.16);
   color: #60a5fa;
-  border-color: rgba(59, 130, 246, 0.45);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  cursor: pointer;
+  outline: none;
+  transition: all 0.2s ease;
 }
 
-.btn-switch-assigned.docente:hover:not(:disabled) {
-  background: rgba(37, 99, 235, 0.3);
+.modal-select-switch:hover:not(:disabled),
+.modal-select-switch:focus:not(:disabled) {
+  background: rgba(37, 99, 235, 0.26);
   border-color: #3b82f6;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
 }
 
-.btn-switch-assigned.practicas {
-  background: rgba(168, 85, 247, 0.16);
-  color: #c084fc;
-  border-color: rgba(168, 85, 247, 0.45);
-}
-
-.btn-switch-assigned.practicas:hover:not(:disabled) {
-  background: rgba(168, 85, 247, 0.3);
-  border-color: #a855f7;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(168, 85, 247, 0.3);
+.modal-select-switch option {
+  background: #0f172a;
+  color: #f8fafc;
 }
 
 /* Caja de diagnóstico detallado */
@@ -1737,9 +1787,17 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   padding: 14px 20px;
   border-top: 1px solid rgba(51, 65, 85, 0.5);
   background: #0b1120;
+}
+
+.modal-footer-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .btn-modal-action {
@@ -1778,6 +1836,135 @@ body {
   box-shadow: none !important;
   opacity: 0.65;
   transform: none !important;
+}
+
+.btn-modal-off,
+.btn-modal-danger {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #ef4444;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35);
+}
+
+.btn-modal-off:hover:not(:disabled),
+.btn-modal-danger:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #f87171;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.5);
+}
+
+.btn-modal-off:disabled,
+.btn-modal-off.disabled,
+.btn-modal-danger:disabled {
+  background: #1e293b !important;
+  color: #64748b !important;
+  border-color: #334155 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  opacity: 0.65;
+  transform: none !important;
+}
+
+.modal-header-icon.icon-danger {
+  color: #f87171;
+}
+
+.modal-warning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 9px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  color: #fde68a;
+  font-size: 0.85rem;
+}
+
+.modal-warning-banner .warning-text-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.modal-warning-banner .warning-subtext {
+  font-size: 0.78rem;
+  color: #fcd34d;
+  opacity: 0.9;
+}
+
+.modal-apagar-note {
+  margin: 12px 2px 0;
+  font-size: 0.78rem;
+  color: #94a3b8;
+}
+
+.modal-error-banner {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.apagar-estado-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #34d399;
+}
+
+.apagar-agente-online {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #34d399;
+}
+
+/* ==============================================================================
+   ESTADO VISUAL TRANSITORIO FLUIDO: APAGANDO... (OPTIMISTIC UI)
+   ============================================================================== */
+@keyframes pulseShuttingDown {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55);
+  }
+  50% {
+    opacity: 0.65;
+    box-shadow: 0 0 10px 2px rgba(239, 68, 68, 0.45);
+  }
+}
+
+.card-compact.SHUTTING_DOWN {
+  border-color: rgba(245, 158, 11, 0.65) !important;
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.92), rgba(69, 26, 3, 0.28)) !important;
+}
+
+.status-dot.SHUTTING_DOWN {
+  background: #f59e0b;
+  animation: pulseShuttingDown 1.1s infinite ease-in-out;
+}
+
+.agent-compact-wrap.shutting-down,
+.modal-agent-badge.shutting-down {
+  color: #fbbf24;
+}
+
+.agent-status-text.agent-shutting-down {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.modal-estado-pill.SHUTTING_DOWN {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.45);
 }
 
 .btn-modal-dismiss {

@@ -336,14 +336,15 @@ const mockNetworkProvider = {
   assert.strictEqual(responseData.laboratorio.hosts.length, 2);
   assert.strictEqual(responseData.laboratorio.puestos.length, 40);
 
-  // POST /api/puestos/asignar-switch
+  // POST /api/puestos/asignar-switch (entre los 3 switches gestionados .13, .42, .39)
+  assert.strictEqual(responseData.laboratorio.switches.length, 3);
   const reqAsignarSwitch = {
     method: 'POST',
     url: '/api/puestos/asignar-switch',
     on: (evt, cb) => {
       if (evt === 'data') cb(Buffer.from(JSON.stringify({
         puesto_ids: ['puesto-1', 'puesto-2', 'puesto-3'],
-        switch_id: 'sw-practicas'
+        switch_id: 'sw-02'
       })));
       if (evt === 'end') cb();
     }
@@ -352,10 +353,10 @@ const mockNetworkProvider = {
   const respAsignar = JSON.parse(responseBody);
   assert.strictEqual(respAsignar.success, true);
   const puesto1Sw = respAsignar.laboratorio.puestos.find(p => p.id === 'puesto-1');
-  assert.strictEqual(puesto1Sw.switch_id, 'sw-practicas');
-  assert.strictEqual(puesto1Sw.switch_nombre, 'Switch Banco de Prácticas');
+  assert.strictEqual(puesto1Sw.switch_id, 'sw-02');
+  assert.strictEqual(puesto1Sw.switch_nombre, 'SW-02 -- 10.10.136.42');
 
-  // Test de asignaciones en lote (Modo Híbrido atómico)
+  // Test de asignaciones en lote entre múltiples switches del rack
   const reqAsignarBatch = {
     method: 'POST',
     url: '/api/puestos/asignar-switch',
@@ -363,7 +364,7 @@ const mockNetworkProvider = {
       if (evt === 'data') cb(Buffer.from(JSON.stringify({
         asignaciones: [
           { puesto_ids: ['puesto-1'], switch_id: 'sw-01' },
-          { puesto_ids: ['puesto-2', 'puesto-3'], switch_id: 'sw-practicas' }
+          { puesto_ids: ['puesto-2', 'puesto-3'], switch_id: 'sw-03' }
         ]
       })));
       if (evt === 'end') cb();
@@ -373,8 +374,8 @@ const mockNetworkProvider = {
   const respBatch = JSON.parse(responseBody);
   assert.strictEqual(respBatch.success, true);
   assert.strictEqual(respBatch.laboratorio.puestos.find(p => p.id === 'puesto-1').switch_id, 'sw-01');
-  assert.strictEqual(respBatch.laboratorio.puestos.find(p => p.id === 'puesto-2').switch_id, 'sw-practicas');
-  assert.strictEqual(respBatch.laboratorio.puestos.find(p => p.id === 'puesto-3').switch_id, 'sw-practicas');
+  assert.strictEqual(respBatch.laboratorio.puestos.find(p => p.id === 'puesto-2').switch_id, 'sw-03');
+  assert.strictEqual(respBatch.laboratorio.puestos.find(p => p.id === 'puesto-3').switch_id, 'sw-03');
 
   // Test de configuración dinámica de dimensiones (6 filas x 10 columnas = 60 puestos)
   const reqDimensiones = {
@@ -392,20 +393,21 @@ const mockNetworkProvider = {
   assert.strictEqual(respDim.laboratorio.columnas, 10);
   assert.strictEqual(respDim.laboratorio.puestos.length, 60);
 
-  // Test de asignación por rango (5 puestos a prácticas y 55 a docente)
-  const reqRangoPracticas = {
+  // Test de asignación por rango a switch .39 (sw-03)
+  const reqRangoSw03 = {
     method: 'POST',
     url: '/api/puestos/asignar-switch',
     on: (evt, cb) => {
-      if (evt === 'data') cb(Buffer.from(JSON.stringify({ desde: 1, hasta: 5, switch_id: 'sw-practicas' })));
+      if (evt === 'data') cb(Buffer.from(JSON.stringify({ desde: 1, hasta: 5, switch_id: 'sw-03' })));
       if (evt === 'end') cb();
     }
   };
-  await router.handle(reqRangoPracticas, mockRes);
+  await router.handle(reqRangoSw03, mockRes);
   const respRango = JSON.parse(responseBody);
   assert.strictEqual(respRango.success, true);
-  const practicasCount = respRango.laboratorio.puestos.filter(p => p.switch_id === 'sw-practicas').length;
-  assert.strictEqual(practicasCount, 5);
+  const sw03AssignedFirst5 = respRango.laboratorio.puestos
+    .filter(p => ['puesto-1', 'puesto-2', 'puesto-3', 'puesto-4', 'puesto-5'].includes(p.id) && p.switch_id === 'sw-03').length;
+  assert.strictEqual(sw03AssignedFirst5, 5);
 
   // 8. Verificación de la entidad Switch e Invariantes de No-Colisión (ADR-004)
   assert.throws(() => new Switch({}), Error);
@@ -519,6 +521,87 @@ const mockNetworkProvider = {
   const labConRed = await serviceConRed.obtenerLaboratorio({ forzar: true });
   assert.strictEqual(labConRed.obtenerSwitch('sw-01').alcanzable, true);
   assert.strictEqual(labConRed.hosts.length > 0, true);
+
+  // 13. Verificación CU-07 apagarPuesto(): solo ejecutable en OPERATIVO (conn & 1), rechazado en STANDBY / FALLO_LOGICO / DESCONECTADO
+  const PowerController = require('../daemon/interfaces/http/controllers/PowerController');
+  let apagadosInvocados = [];
+  const servicePower = new LaboratorioService({
+    meshCentralAdapter: {
+      listarDispositivos: async () => [
+        { id: 'host-operativo', name: 'UEA-C226', ip: '192.168.122.10', conn: 1 },
+        { id: 'host-standby', name: 'UEA-C232', ip: '192.168.122.11', conn: 0 },
+        { id: 'host-fallo', name: 'UEA-C234', ip: '192.168.122.12', conn: 0 },
+        { id: 'host-desconectado', name: 'UEA-C236', ip: '192.168.122.13', conn: 0 }
+      ],
+      despertarDispositivo: async (id) => ({ success: true, id }),
+      apagarDispositivo: async (id) => {
+        apagadosInvocados.push(id);
+        return { success: true, salida: 'Device power command completed.' };
+      }
+    },
+    networkProvider: {
+      obtenerTodosLosPuertos: async () => ({
+        port1: { port: 1, portName: 'port1', link: 'UP', speed: 1000, source: 'snmp_real' },
+        port2: { port: 2, portName: 'port2', link: 'UP', speed: 100, source: 'snmp_real' },
+        port3: { port: 3, portName: 'port3', link: 'UP', speed: 1000, source: 'snmp_real' },
+        port4: { port: 4, portName: 'port4', link: 'DOWN', speed: 0, source: 'snmp_real' }
+      })
+    }
+  });
+  await servicePower.obtenerLaboratorio({ forzar: true });
+
+  const powerCtrl = new PowerController({ laboratorioService: servicePower });
+  const routerPower = registrarRutas({
+    laboratorioController: labCtrl,
+    powerController: powerCtrl,
+    switchController: {}
+  });
+
+  // 13a. Host OPERATIVO -> éxito (HTTP 200)
+  await routerPower.handle({
+    method: 'POST',
+    url: '/api/power/off',
+    on: (evt, cb) => {
+      if (evt === 'data') cb(Buffer.from(JSON.stringify({ node_id: 'host-operativo' })));
+      if (evt === 'end') cb();
+    }
+  }, mockRes);
+  assert.strictEqual(responseStatus, 200);
+  assert.strictEqual(JSON.parse(responseBody).success, true);
+  assert.deepStrictEqual(apagadosInvocados, ['host-operativo']);
+
+  // 13b. Hosts en STANDBY, FALLO_LOGICO y DESCONECTADO -> rechazados (HTTP 400, sin invocar MeshCentral)
+  for (const idBloqueado of ['host-standby', 'host-fallo', 'host-desconectado']) {
+    await routerPower.handle({
+      method: 'POST',
+      url: '/api/power/off',
+      on: (evt, cb) => {
+        if (evt === 'data') cb(Buffer.from(JSON.stringify({ node_id: idBloqueado })));
+        if (evt === 'end') cb();
+      }
+    }, mockRes);
+    assert.strictEqual(responseStatus, 400, `Debió rechazar apagado en ${idBloqueado}`);
+    assert.strictEqual(JSON.parse(responseBody).success, false);
+  }
+  assert.deepStrictEqual(apagadosInvocados, ['host-operativo']);
+
+  // 14. Verificación de prioridad de defaultRouteIp frente a ip/host NAT (Docker)
+  const serviceNat = new LaboratorioService({
+    meshCentralAdapter: {
+      listarDispositivos: async () => [
+        { id: 'host-nat', name: 'LAB26-WIN11', ip: '172.17.0.1', host: '172.17.0.1', defaultRouteIp: '192.168.122.71', conn: 1 },
+        { id: 'host-sin-default', name: 'UEA-C232', ip: '192.168.122.170', conn: 0 }
+      ]
+    },
+    networkProvider: {
+      obtenerTodosLosPuertos: async () => ({
+        port1: { port: 1, portName: 'port1', link: 'UP', speed: 1000, source: 'snmp_real' }
+      })
+    }
+  });
+  const labNat = await serviceNat.obtenerLaboratorio({ forzar: true });
+  assert.strictEqual(labNat.obtenerHost('host-nat').ip, '192.168.122.71');
+  assert.strictEqual(labNat.obtenerHost('host-sin-default').ip, '192.168.122.170');
 
   console.log('✔ Todas las pruebas unitarias y de integración pasaron con éxito.');
   process.exit(0);

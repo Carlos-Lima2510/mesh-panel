@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OpSys - Supervisión de Laboratorio</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
-  <link rel="stylesheet" href="css/styles.css?v=20261122_05">
+  <link rel="stylesheet" href="css/styles.css?v=20261222_04">
 </head>
 
 <body>
@@ -75,6 +75,14 @@
             <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
           </span>
           <span id="btn-encender-seleccionados-text">Encender</span>
+        </button>
+
+        <!-- [ 🛑 Apagar ] según wireframe RUP CU-07 apagarPuesto -->
+        <button id="btn-apagar-seleccionados" class="btn-action-off" type="button" title="Apagar remotamente los puestos Operativos seleccionados">
+          <span class="btn-icon">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+          </span>
+          <span id="btn-apagar-seleccionados-text">Apagar</span>
         </button>
 
         <!-- [ Dimensionar: 6x10 ] según wireframe -->
@@ -245,21 +253,19 @@
             </div>
           </div>
 
-          <!-- Columna Derecha: Red Física y Asignación de Switch -->
+          <!-- Columna Derecha: Infraestructura de Red y Switch Asignado -->
           <div class="modal-col">
-            <div class="modal-field">
-              <span class="modal-label">Switch Físico:</span>
-              <span id="modal-switch-fisico" class="modal-value">10.10.136.13 (R1_SW3)</span>
+            <div class="modal-field modal-field-switch">
+              <label for="modal-switch-select" class="modal-label">Switch Asignado:</label>
+              <select id="modal-switch-select" class="modal-select modal-select-switch" title="Seleccionar switch gestionado asignado al puesto (.13, .42, .39)">
+                <option value="sw-01">10.10.136.13 (SW-01)</option>
+                <option value="sw-02">10.10.136.42 (SW-02)</option>
+                <option value="sw-03">10.10.136.39 (SW-03)</option>
+              </select>
             </div>
             <div class="modal-field">
               <span class="modal-label">Puerto de Switch:</span>
               <span id="modal-switch-puerto" class="modal-value">port1 (1000 Mbps - UP)</span>
-            </div>
-            <div class="modal-field modal-field-switch">
-              <span class="modal-label">Switch Asignado:</span>
-              <button id="btn-modal-toggle-switch" type="button" class="btn-switch-assigned docente" title="Clic para alternar entre Switch Universitario y Switch Prácticas">
-                Switch Universitario
-              </button>
             </div>
           </div>
         </div>
@@ -268,17 +274,23 @@
         <div class="modal-diagnostic-box">
           <span class="diagnostic-title">Diagnóstico detallado:</span>
           <p id="modal-diag-text" class="diagnostic-text">
-            Enlace eléctrico PHY activo a 1 Gbps en Switch Universitario y sesión de agente activa. El puesto se encuentra completamente disponible para la sesión docente.
+            Enlace eléctrico PHY activo a 1 Gbps en switch 10.10.136.13 (port1) y sesión de agente activa. El puesto se encuentra completamente disponible para la sesión docente.
           </p>
         </div>
       </div>
 
-      <!-- Pie del Modal: Acciones según Wireframe RUP -->
+      <!-- Pie del Modal: Acciones según Wireframe RUP consultarDetallePuesto -->
       <div class="modal-footer">
-        <button id="btn-modal-wol" type="button" class="btn-modal-action btn-modal-wol" title="Enviar Magic Packet Wake-on-LAN">
-          <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-          <span>Enviar Wake-on-LAN</span>
-        </button>
+        <div class="modal-footer-left">
+          <button id="btn-modal-wol" type="button" class="btn-modal-action btn-modal-wol" title="Enviar Magic Packet Wake-on-LAN">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span>Enviar Wake-on-LAN</span>
+          </button>
+          <button id="btn-modal-off" type="button" class="btn-modal-action btn-modal-off" title="Apagar equipo remotamente vía MeshAgent">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+            <span>Apagar</span>
+          </button>
+        </div>
         <button id="btn-modal-dismiss" type="button" class="btn-modal-action btn-modal-dismiss">
           <span>Cerrar</span>
         </button>
@@ -423,7 +435,68 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261122_05"></script>
+  <!-- MODAL: CONFIRMAR APAGADO REMOTO (SEGÚN WIREFRAME RUP CU-07 apagarPuesto) -->
+  <div id="modal-confirmar-apagado" class="modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-apagar-title">
+    <div class="modal-window modal-window-mapping">
+      <!-- Cabecera del Modal -->
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-header-icon icon-danger">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+          </span>
+          <h2 id="modal-apagar-title" class="modal-title">Confirmar Apagado Remoto</h2>
+        </div>
+        <button id="btn-modal-apagar-close" class="modal-btn-close" type="button" aria-label="Cerrar modal">&times;</button>
+      </div>
+
+      <!-- Cuerpo del Modal según Wireframe RUP -->
+      <div class="modal-body">
+        <div class="modal-warning-banner">
+          <span class="warning-icon" aria-hidden="true">⚠️</span>
+          <div class="warning-text-wrap">
+            <strong id="modal-apagar-prompt">¿Confirmas el apagado remoto de los siguientes puestos Operativos?</strong>
+            <span id="modal-apagar-omitted" class="warning-subtext" style="display: none;"></span>
+          </div>
+        </div>
+
+        <div class="modal-mapping-table-wrap">
+          <table class="modal-mapping-table">
+            <thead>
+              <tr>
+                <th>Puesto</th>
+                <th>Host</th>
+                <th>Estado</th>
+                <th>Dirección IPv4</th>
+                <th>Agente</th>
+              </tr>
+            </thead>
+            <tbody id="modal-apagar-tbody">
+              <!-- Filas inyectadas dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+
+        <p class="modal-apagar-note">
+          <em>Nota: El apagado remoto solo está disponible en puestos OPERATIVOS con agente en línea.</em>
+        </p>
+
+        <div id="modal-apagar-error" class="modal-error-banner" style="display: none;"></div>
+      </div>
+
+      <!-- Pie del Modal según Wireframe RUP -->
+      <div class="modal-footer">
+        <button id="btn-modal-apagar-confirm" type="button" class="btn-modal-action btn-modal-danger">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+          <span>Confirmar Apagado</span>
+        </button>
+        <button id="btn-modal-apagar-cancel" type="button" class="btn-modal-action btn-modal-dismiss">
+          <span>Cancelar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js?v=20261222_04"></script>
 </body>
 
 </html>

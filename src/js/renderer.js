@@ -10,6 +10,8 @@ export function escapeHtml(str) {
 
 const ICON_WINDOWS_SVG = `<svg class="icon-windows" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M6.555 1.375 0 2.237v5.45h6.555zM0 8.313l6.555.863v5.449l-6.555-.862zm7.278-6.945L16 0v7.688H7.278zm0 7.848L16 16V8.313H7.278z"/></svg>`;
 const ICON_WOL_SVG = `<svg class="icon-wol" viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
+const ICON_OFF_SVG = `<svg class="icon-off" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>`;
+const ICON_SPINNER_MINI_SVG = `<svg class="icon-spin" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-opacity="0.25"/><path d="M12 3a9 9 0 0 1 9 9" stroke-linecap="round"/></svg>`;
 const ICON_CHEVRON_RIGHT_SVG = `<svg class="arrow-svg" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>`;
 
 export class DashboardRenderer {
@@ -115,7 +117,7 @@ export class DashboardRenderer {
 
     // Al hacer clic en la tarjeta: selección rápida sin checkboxes según wireframe RUP
     slotCard.addEventListener('click', (e) => {
-      if (e.target.closest('.btn-card-arrow-detail, .btn-card-wol, .btn-card-detail')) return;
+      if (e.target.closest('.btn-card-arrow-detail, .btn-card-wol, .btn-card-off, .btn-card-detail')) return;
       const targetPuestoId = slotCard.dataset.puestoId || slotCard.dataset.slot;
       window.togglePuestoSeleccionado(targetPuestoId);
     });
@@ -242,17 +244,12 @@ export class DashboardRenderer {
     const slotStr = String(num).padStart(2, '0');
     const puestoId = puestoFisico?.id || `puesto-${num}`;
     const swIdActual = puestoFisico?.switch_id || 'sw-01';
-    const isSwPracticas = swIdActual === 'sw-practicas';
-    const swBadgeClass = isSwPracticas ? 'practicas' : 'docente';
     const swObj = switchesList.find(s => s.id === swIdActual);
-    let swLabel = 'Universitario';
-    if (isSwPracticas) {
-      swLabel = 'Prácticas';
-    } else if (swObj) {
-      swLabel = swObj.ip_gestion || (swObj.nombre && swObj.nombre.startsWith('SW-') ? swObj.nombre.split(' -- ')[0] : swObj.nombre);
-    } else if (puestoFisico?.switch_nombre) {
-      swLabel = puestoFisico.switch_nombre.startsWith('SW-') ? puestoFisico.switch_nombre.split(' -- ')[0] : puestoFisico.switch_nombre;
-    }
+    const swLabel = swObj?.ip_gestion ||
+      (puestoFisico?.switch_nombre && puestoFisico.switch_nombre.includes('--')
+        ? puestoFisico.switch_nombre.split('--')[1].trim()
+        : (puestoFisico?.switch_nombre || '10.10.136.13'));
+    const swBadgeClass = 'docente';
 
     return `
       <div class="card-top">
@@ -262,6 +259,7 @@ export class DashboardRenderer {
         </div>
         <div class="card-top-right">
           <button type="button" class="btn-card-wol disabled" title="Puesto libre sin host" disabled>${ICON_WOL_SVG}</button>
+          <button type="button" class="btn-card-off disabled" title="Puesto libre sin host" disabled>${ICON_OFF_SVG}</button>
           <span class="slot-badge">#${slotStr}</span>
         </div>
       </div>
@@ -294,7 +292,7 @@ export class DashboardRenderer {
     `;
   }
 
-  generarCompactCardHtml(p, slotNum, puestoFisico = null, switchesList = []) {
+  generarCompactCardHtml(p, slotNum, puestoFisico = null, switchesList = [], nodosApagando = null) {
     const slotStr = String(slotNum).padStart(2, '0');
     const sw = p.telemetria?.switch || {};
     const isLinkUp = (sw.link || '').toLowerCase() === 'up';
@@ -304,34 +302,36 @@ export class DashboardRenderer {
 
     const connVal = parseInt(p.telemetria?.conn, 10) || 0;
     const isConnAgent = (connVal & 1) !== 0;
-    const agenteText = isConnAgent ? 'En línea' : 'Desconectado';
-    const agenteClass = isConnAgent ? 'agent-online' : 'agent-offline';
+    const isShuttingDown = Boolean(isConnAgent && nodosApagando && nodosApagando.has(p.node_id));
+    const agenteText = isShuttingDown ? 'Apagando...' : (isConnAgent ? 'En línea' : 'Desconectado');
+    const agenteClass = isShuttingDown ? 'agent-shutting-down' : (isConnAgent ? 'agent-online' : 'agent-offline');
 
     const puestoId = p.puesto_id || puestoFisico?.id || `puesto-${slotNum}`;
-    const swIdActual = puestoFisico?.switch_id || (p.telemetria?.switch_asignado?.toLowerCase().includes('práctica') ? 'sw-practicas' : 'sw-01');
-    const isSwPracticas = swIdActual === 'sw-practicas' || (p.red?.es_aislada === true);
-    const swBadgeClass = isSwPracticas ? 'practicas' : 'docente';
+    const swIdActual = puestoFisico?.switch_id || p.telemetria?.switch_id || 'sw-01';
     const swObj = switchesList.find(s => s.id === swIdActual);
-    let swLabel = 'Universitario';
-    if (isSwPracticas) {
-      swLabel = 'Prácticas';
-    } else if (swObj) {
-      swLabel = swObj.ip_gestion || (swObj.nombre && swObj.nombre.startsWith('SW-') ? swObj.nombre.split(' -- ')[0] : swObj.nombre);
-    } else if (puestoFisico?.switch_nombre) {
-      swLabel = puestoFisico.switch_nombre.startsWith('SW-') ? puestoFisico.switch_nombre.split(' -- ')[0] : puestoFisico.switch_nombre;
-    }
+    const swLabel = swObj?.ip_gestion ||
+      p.telemetria?.switch_ip ||
+      (puestoFisico?.switch_nombre && puestoFisico.switch_nombre.includes('--')
+        ? puestoFisico.switch_nombre.split('--')[1].trim()
+        : (p.telemetria?.switch_asignado && p.telemetria.switch_asignado.includes('--')
+            ? p.telemetria.switch_asignado.split('--')[1].trim()
+            : '10.10.136.13'));
+    const swBadgeClass = 'docente';
 
     const ipText = p.telemetria?.ip_reportada || p.ip || '---';
-    const canWake = (p.estado === 'GRIS' || p.estado === 'AMARILLO') && p.soporta_wol !== false;
+    const canWake = !isShuttingDown && (p.estado === 'GRIS' || p.estado === 'AMARILLO') && p.soporta_wol !== false;
+    const canPowerOff = !isShuttingDown && p.estado === 'VERDE' && isConnAgent && (!p.accion || p.accion.tipo === 'POWER_OFF');
+    const dotStateClass = isShuttingDown ? 'SHUTTING_DOWN' : (p.estado || 'GRIS');
 
     return `
       <div class="card-top">
         <div class="card-title">
-          <span class="status-dot ${p.estado || 'GRIS'}" title="${escapeHtml(p.diagnostico || p.estado || 'Estado')}"></span>
+          <span class="status-dot ${dotStateClass}" title="${isShuttingDown ? 'Apagado remoto en curso...' : escapeHtml(p.diagnostico || p.estado || 'Estado')}"></span>
           <span class="host-name" title="${escapeHtml(p.nombre || 'PC-???')}">${escapeHtml(p.nombre || 'PC-???')}</span>
         </div>
         <div class="card-top-right">
-          <button type="button" class="btn-card-wol ${canWake ? '' : 'disabled'}" title="${canWake ? 'Encender equipo (Wake-on-LAN)' : (p.estado === 'VERDE' ? 'Equipo ya operativo' : 'Sin enlace físico para WoL')}" ${canWake ? `onclick="event.stopPropagation(); window.ejecutarWoL('${escapeHtml(p.node_id)}')"` : 'disabled'}>${ICON_WOL_SVG}</button>
+          <button type="button" class="btn-card-wol ${canWake ? '' : 'disabled'}" title="${canWake ? 'Encender equipo (Wake-on-LAN)' : (isShuttingDown ? 'Equipo apagándose...' : (p.estado === 'VERDE' ? 'Equipo ya operativo' : 'Sin enlace físico para WoL'))}" ${canWake ? `onclick="event.stopPropagation(); window.ejecutarWoL('${escapeHtml(p.node_id)}')"` : 'disabled'}>${ICON_WOL_SVG}</button>
+          <button type="button" class="btn-card-off ${canPowerOff ? '' : 'disabled'}" title="${canPowerOff ? 'Apagar equipo remotamente (MeshAgent)' : (isShuttingDown ? 'Orden de apagado en curso...' : 'Apagado remoto no disponible (requiere estado OPERATIVO con agente en línea)')}" ${canPowerOff ? `onclick="event.stopPropagation(); window.solicitarApagadoPuestos(['${escapeHtml(p.node_id)}'])"` : 'disabled'}>${ICON_OFF_SVG}</button>
           <span class="slot-badge">#${slotStr}</span>
         </div>
       </div>
@@ -352,8 +352,8 @@ export class DashboardRenderer {
           <span class="badge-switch ${swBadgeClass}">${escapeHtml(swLabel)}</span>
         </div>
         <div class="row row-agent">
-          <div class="agent-compact-wrap ${isConnAgent ? 'online' : 'offline'}">
-            <span class="agent-icon">${ICON_WINDOWS_SVG}</span>
+          <div class="agent-compact-wrap ${isShuttingDown ? 'shutting-down' : (isConnAgent ? 'online' : 'offline')}">
+            <span class="agent-icon">${isShuttingDown ? ICON_SPINNER_MINI_SVG : ICON_WINDOWS_SVG}</span>
             <span class="agent-status-text ${agenteClass}">${escapeHtml(agenteText)}</span>
           </div>
           <button type="button" class="btn-card-arrow-detail" title="Ver detalle de ${escapeHtml(p.nombre || 'puesto')}" onclick="event.stopPropagation(); window.abrirDetallePuesto('${escapeHtml(p.node_id)}', '${escapeHtml(puestoId)}')">
@@ -369,6 +369,7 @@ export class DashboardRenderer {
     const hasFilter = Boolean(query && query.trim());
     const puestosFisicos = options.puestosFisicos || [];
     const switchesList = options.switches || [];
+    const nodosApagando = options.nodosApagando || null;
     const filas = parseInt(options.filas, 10) || this.filas || 5;
     const colsHilera = parseInt(options.columnas_hilera || options.colsHilera, 10) ||
       (options.columnas ? Math.ceil(parseInt(options.columnas, 10) / 2) : (this.colsHilera || 4));
@@ -420,10 +421,12 @@ export class DashboardRenderer {
       if (host) {
         const isMatch = this.matches(host, query);
         const targetPuestoId = host.puesto_id || puestoFisico?.id || key;
+        const connHost = parseInt(host.telemetria?.conn, 10) || 0;
+        const hostShuttingDown = Boolean((connHost & 1) !== 0 && nodosApagando && nodosApagando.has(host.node_id));
         slotCard.dataset.nodeId = host.node_id || '';
         slotCard.dataset.puestoId = targetPuestoId;
-        slotCard.className = `card-compact ${host.estado}${isSelected ? ' selected' : ''}`;
-        slotCard.innerHTML = this.generarCompactCardHtml(host, displayNum, puestoFisico, switchesList);
+        slotCard.className = `card-compact ${hostShuttingDown ? 'SHUTTING_DOWN' : host.estado}${isSelected ? ' selected' : ''}`;
+        slotCard.innerHTML = this.generarCompactCardHtml(host, displayNum, puestoFisico, switchesList, nodosApagando);
 
         if (hasFilter) {
           if (isMatch) {

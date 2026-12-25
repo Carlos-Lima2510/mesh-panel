@@ -8,13 +8,45 @@ const Switch = require('../domain/Switch');
  * Crea la cuadrícula del aula según filas y columnas por hilera configuradas por el administrador,
  * garantizando que el pasillo esté siempre en el medio dividiendo dos hileras simétricas.
  */
+function resolverPuertoDisponible(switchObj, puertoPreferido, puestoId) {
+  if (!switchObj) return puertoPreferido || 1;
+  const maxP = switchObj.totalPuertos || 48;
+  if (puertoPreferido >= 1 && puertoPreferido <= maxP) {
+    const ocupante = switchObj.obtenerPuestoEnPuerto(puertoPreferido);
+    if (!ocupante || ocupante === puestoId) {
+      return puertoPreferido;
+    }
+  }
+  for (let p = 1; p <= maxP; p++) {
+    const ocupante = switchObj.obtenerPuestoEnPuerto(p);
+    if (!ocupante || ocupante === puestoId) {
+      return p;
+    }
+  }
+  return null;
+}
+
+function resolverSwitchPorDefectoSlot(slotNum, switchesCatalog = [], switchDocente = null) {
+  const sw01 = switchesCatalog.find(s => s.id === 'sw-01') || switchesCatalog[0] || switchDocente;
+  const sw02 = switchesCatalog.find(s => s.id === 'sw-02') || sw01;
+  const sw03 = switchesCatalog.find(s => s.id === 'sw-03') || sw01;
+
+  if (slotNum === 49 && sw02) {
+    return { switchObj: sw02, puertoPreferido: 49 };
+  }
+  if (slotNum >= 50 && sw03) {
+    const maxP = sw03.totalPuertos || 48;
+    return { switchObj: sw03, puertoPreferido: ((slotNum - 50) % maxP) + 1 };
+  }
+  return { switchObj: sw01, puertoPreferido: slotNum };
+}
+
 function crearPuestosCuadricula({
   filas = 5,
   columnas = null,
   columnasHilera = 4,
   redPorDefecto = null,
   switchDocente = null,
-  switchPracticas = null,
   asignacionSwitches = new Map(),
   switchesCatalog = []
 } = {}) {
@@ -22,59 +54,52 @@ function crearPuestosCuadricula({
   const puestos = [];
   let slotNum = 1;
 
+  const construirPuesto = (f, col, hilera) => {
+    const id = `puesto-${slotNum}`;
+    const swIdAsignado = asignacionSwitches.get(id);
+    let switchObj = null;
+    let puertoPreferido = slotNum;
+
+    if (swIdAsignado) {
+      switchObj = (switchesCatalog && switchesCatalog.find ? switchesCatalog.find(s => s.id === swIdAsignado) : null) || switchDocente;
+    } else {
+      const def = resolverSwitchPorDefectoSlot(slotNum, switchesCatalog, switchDocente);
+      switchObj = def.switchObj;
+      puertoPreferido = def.puertoPreferido;
+    }
+
+    const p = new Puesto({
+      id,
+      etiqueta: `Puesto ${String(slotNum).padStart(2, '0')}`,
+      fila: f,
+      columna: col,
+      hilera,
+      toma: `ROS-${String(slotNum).padStart(2, '0')}`,
+      red: switchObj && switchObj.red ? switchObj.red : redPorDefecto
+    });
+
+    if (switchObj) {
+      const puertoFinal = resolverPuertoDisponible(switchObj, puertoPreferido, id);
+      if (puertoFinal) {
+        try {
+          p.asignarSwitch(switchObj, puertoFinal);
+        } catch (_) {}
+      }
+    }
+
+    puestos.push(p);
+    slotNum++;
+  };
+
   for (let f = 1; f <= filas; f++) {
     // Hilera Izquierda
     for (let c = 1; c <= cHilera; c++) {
-      const id = `puesto-${slotNum}`;
-      const swId = asignacionSwitches.get(id) || (switchesCatalog && switchesCatalog[0] ? switchesCatalog[0].id : 'sw-01');
-      const switchObj = (switchesCatalog && switchesCatalog.find ? switchesCatalog.find(s => s.id === swId) : null)
-        || (swId === 'sw-practicas' ? switchPracticas : switchDocente);
-
-      const p = new Puesto({
-        id,
-        etiqueta: `Puesto ${String(slotNum).padStart(2, '0')}`,
-        fila: f,
-        columna: c,
-        hilera: 'IZQUIERDA',
-        toma: `ROS-${String(slotNum).padStart(2, '0')}`,
-        red: switchObj && switchObj.red ? switchObj.red : redPorDefecto
-      });
-
-      if (switchObj) {
-        try {
-          p.asignarSwitch(switchObj, slotNum);
-        } catch (_) {}
-      }
-
-      puestos.push(p);
-      slotNum++;
+      construirPuesto(f, c, 'IZQUIERDA');
     }
 
     // Hilera Derecha (mismo número exacto de columnas, pasillo en medio siempre)
     for (let c = 1; c <= cHilera; c++) {
-      const id = `puesto-${slotNum}`;
-      const swId = asignacionSwitches.get(id) || (switchesCatalog && switchesCatalog[0] ? switchesCatalog[0].id : 'sw-01');
-      const switchObj = (switchesCatalog && switchesCatalog.find ? switchesCatalog.find(s => s.id === swId) : null)
-        || (swId === 'sw-practicas' ? switchPracticas : switchDocente);
-
-      const p = new Puesto({
-        id,
-        etiqueta: `Puesto ${String(slotNum).padStart(2, '0')}`,
-        fila: f,
-        columna: cHilera + c,
-        hilera: 'DERECHA',
-        toma: `ROS-${String(slotNum).padStart(2, '0')}`,
-        red: switchObj && switchObj.red ? switchObj.red : redPorDefecto
-      });
-
-      if (switchObj) {
-        try {
-          p.asignarSwitch(switchObj, slotNum);
-        } catch (_) {}
-      }
-
-      puestos.push(p);
-      slotNum++;
+      construirPuesto(f, cHilera + c, 'DERECHA');
     }
   }
 
@@ -163,7 +188,7 @@ class LaboratorioService {
         id: 'sw-01',
         nombre: 'SW-01 -- 10.10.136.13',
         tipo: 'GESTIONADO',
-        totalPuertos: 48,
+        totalPuertos: 52,
         ipGestion: '10.10.136.13',
         red: this.redesPorDefecto[0]
       }),
@@ -171,7 +196,7 @@ class LaboratorioService {
         id: 'sw-02',
         nombre: 'SW-02 -- 10.10.136.42',
         tipo: 'GESTIONADO',
-        totalPuertos: 48,
+        totalPuertos: 52,
         ipGestion: '10.10.136.42',
         red: this.redesPorDefecto[0]
       }),
@@ -179,17 +204,9 @@ class LaboratorioService {
         id: 'sw-03',
         nombre: 'SW-03 -- 10.10.136.39',
         tipo: 'GESTIONADO',
-        totalPuertos: 48,
+        totalPuertos: 52,
         ipGestion: '10.10.136.39',
         red: this.redesPorDefecto[0]
-      }),
-      new Switch({
-        id: 'sw-practicas',
-        nombre: 'Switch Banco de Prácticas',
-        tipo: 'NO_GESTIONADO',
-        totalPuertos: parseInt(process.env.SWITCH_PRACTICAS_PUERTOS, 10) || 96,
-        ipGestion: null,
-        red: this.redesPorDefecto[1]
       })
     ];
 
@@ -224,10 +241,16 @@ class LaboratorioService {
       if (this.ultimoLaboratorio) {
         const puesto = this.ultimoLaboratorio.obtenerPuesto(idNorm);
         if (puesto) {
-          const slotNum = puesto.puertoSwitch || parseInt(idNorm.replace('puesto-', ''), 10) || 1;
-          try {
-            puesto.asignarSwitch(swObj, slotNum);
-          } catch (_) {}
+          const slotPreferido = puesto.puertoSwitch || parseInt(idNorm.replace('puesto-', ''), 10) || 1;
+          const puertoFinal = resolverPuertoDisponible(swObj, slotPreferido, idNorm);
+          if (puertoFinal) {
+            try {
+              puesto.asignarSwitch(swObj, puertoFinal);
+            } catch (_) {}
+          }
+          if (swObj.red) {
+            puesto.conectarRed(swObj.red);
+          }
 
           const host = puesto.obtenerHost();
           if (host && host.telemetria) {
@@ -337,6 +360,7 @@ class LaboratorioService {
     });
 
     for (const sw of this.switchesPorDefecto) {
+      sw.puertosOcupados.clear();
       if (sw.esGestionado()) {
         sw.alcanzable = hayTelemetriaSwitch;
       }
@@ -353,7 +377,6 @@ class LaboratorioService {
       columnasHilera: this.columnasHilera,
       redPorDefecto: this.redesPorDefecto[0],
       switchDocente: this.switchesPorDefecto[0],
-      switchPracticas: this.switchesPorDefecto.find(s => s.id === 'sw-practicas'),
       asignacionSwitches: this.asignacionSwitches,
       switchesCatalog: this.switchesPorDefecto
     });
@@ -365,7 +388,7 @@ class LaboratorioService {
     const maxPuestos = this.filas * this.columnas;
 
     for (const dev of rawDevices) {
-      const ip = dev.ip || dev.host || null;
+      const ip = dev.defaultRouteIp || dev.ip || dev.host || null;
       if (this.excluirSubred && ip && ip.startsWith(this.excluirSubred)) {
         continue; // Excluir equipos de la red indicada (ej: 172.22.)
       }
@@ -374,36 +397,7 @@ class LaboratorioService {
       const nombre = dev.name || ('Puesto-' + (nodeId ? nodeId.substring(0, 6) : 'X'));
       const bocaAsignada = this.mapeoBocas[nombre] || 'port99';
 
-      const numBoca = parseInt(bocaAsignada.replace(/\D/g, ''), 10) || 99;
-      const infoBoca = (mapaPuertos && (mapaPuertos[bocaAsignada] || mapaPuertos[`10.10.136.42:${bocaAsignada}`]))
-        ? (mapaPuertos[bocaAsignada] || mapaPuertos[`10.10.136.42:${bocaAsignada}`])
-        : {
-          port: numBoca,
-          portName: bocaAsignada,
-          link: hayTelemetriaSwitch ? 'DOWN' : 'DESCONOCIDO',
-          speed: 0,
-          source: hayTelemetriaSwitch ? 'snmp_real' : 'unreachable'
-        };
-
-      const redAsignada = laboratorio.obtenerRedDeIp(ip) || this.redesPorDefecto[0];
-
-      const host = new Host({
-        id: nodeId,
-        nombre: nombre,
-        ip: ip,
-        mac: dev.mac || null,
-        bocaSwitch: bocaAsignada,
-        soportaWoL: true,
-        red: redAsignada,
-        enlaceFisico: infoBoca
-      });
-
-      const conn = parseInt(dev.conn, 10) || 0;
-      const osOnline = (conn & 1) !== 0;
-      const amtOnline = (conn & 14) !== 0;
-      const pwr = dev.pwr !== undefined ? dev.pwr : null;
-
-      // Determinación de puesto
+      // Determinación de puesto antes de resolver telemetría de switch (ADR-004 desambiguación Puesto-Switch)
       let idPuesto = this.asignacionPuestos.get(nodeId);
       if (!idPuesto) {
         const slotMatch = bocaAsignada.match(/port0*(\d+)/i) || nombre.match(/(?:pc|puesto|host|uea|c)?[-_\s]?0*([1-9]|[1-9][0-9]|1[0-9]{2})$/i);
@@ -425,6 +419,46 @@ class LaboratorioService {
       }
 
       const switchAsignado = puestoDestino ? puestoDestino.obtenerSwitch() : null;
+      const bocaBase = bocaAsignada.includes(':') ? bocaAsignada.split(':').pop() : bocaAsignada;
+      const clavePorSwitchAsignado = (switchAsignado && switchAsignado.ipGestion)
+        ? `${switchAsignado.ipGestion}:${bocaBase}`
+        : null;
+
+      const numBoca = parseInt(bocaBase.replace(/\D/g, ''), 10) || 99;
+      const infoBocaResuelta = mapaPuertos && (
+        (clavePorSwitchAsignado && mapaPuertos[clavePorSwitchAsignado]) ||
+        mapaPuertos[bocaAsignada] ||
+        mapaPuertos[`10.10.136.42:${bocaBase}`]
+      );
+      const infoBoca = infoBocaResuelta
+        ? infoBocaResuelta
+        : {
+          port: numBoca,
+          portName: bocaBase,
+          link: hayTelemetriaSwitch ? 'DOWN' : 'DESCONOCIDO',
+          speed: 0,
+          source: hayTelemetriaSwitch ? 'snmp_real' : 'unreachable'
+        };
+
+      const redAsignada = laboratorio.obtenerRedDeIp(ip) || this.redesPorDefecto[0];
+
+      const host = new Host({
+        id: nodeId,
+        nombre: nombre,
+        ip: ip,
+        mac: dev.mac || null,
+        bocaSwitch: bocaBase,
+        soportaWoL: true,
+        red: redAsignada,
+        enlaceFisico: infoBoca
+      });
+      host.osDesc = dev.osdesc || '';
+      host.icon = dev.icon || null;
+
+      const conn = parseInt(dev.conn, 10) || 0;
+      const osOnline = (conn & 1) !== 0;
+      const amtOnline = (conn & 14) !== 0;
+      const pwr = dev.pwr !== undefined ? dev.pwr : null;
 
       host.evaluarEstado({
         osOnline,
@@ -634,6 +668,27 @@ class LaboratorioService {
       return await this.meshAdapter.despertarDispositivo(nodeId);
     }
     if (tipoAccion === 'POWER_OFF' || tipoAccion === 'SHUTDOWN' || tipoAccion === 'APAGAR') {
+      if (this.ultimoLaboratorio) {
+        const host = this.ultimoLaboratorio.obtenerHost(nodeId);
+        if (host) {
+          const connVal = parseInt(host.telemetria?.conn, 10) || 0;
+          const agenteEnLinea = (connVal & 1) !== 0 || host.telemetria?.os_online === true;
+          const esOperativoElegible = host.categoria === 'OPERATIVO' &&
+            agenteEnLinea &&
+            host.accion &&
+            host.accion.tipo === 'POWER_OFF' &&
+            host.accion.ejecutable === true;
+
+          if (!esOperativoElegible) {
+            return {
+              success: false,
+              salida: `Apagado remoto rechazado para '${host.nombre}': solo está disponible en estado OPERATIVO con MeshAgent conectado (estado actual: ${host.categoria}).`
+            };
+          }
+          const esLinux = /linux|ubuntu|debian|fedora|arch/i.test(host.osDesc || '') || host.icon === 8;
+          return await this.meshAdapter.apagarDispositivo(nodeId, { esLinux });
+        }
+      }
       return await this.meshAdapter.apagarDispositivo(nodeId);
     }
     throw new Error(`Acción ${tipoAccion} no es ejecutable remotamente.`);

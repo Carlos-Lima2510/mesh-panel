@@ -46,6 +46,8 @@ const btnAsignarSwitch = document.getElementById('btn-asignar-switch');
 const btnAsignarSwitchText = document.getElementById('btn-asignar-switch-text');
 const btnEncenderSeleccionados = document.getElementById('btn-encender-seleccionados');
 const btnEncenderSeleccionadosText = document.getElementById('btn-encender-seleccionados-text');
+const btnApagarSeleccionados = document.getElementById('btn-apagar-seleccionados');
+const btnApagarSeleccionadosText = document.getElementById('btn-apagar-seleccionados-text');
 
 // Modal Asignar Puestos a Switch (CU-04)
 const modalAsignarSwitch = document.getElementById('modal-asignar-switch');
@@ -98,13 +100,44 @@ const modalIp = document.getElementById('modal-ip');
 const modalMac = document.getElementById('modal-mac');
 const modalAgente = document.getElementById('modal-agente');
 const modalAgenteTexto = document.getElementById('modal-agente-texto');
-const modalSwitchFisico = document.getElementById('modal-switch-fisico');
+const modalSwitchSelect = document.getElementById('modal-switch-select');
 const modalSwitchPuerto = document.getElementById('modal-switch-puerto');
-const btnModalToggleSwitch = document.getElementById('btn-modal-toggle-switch');
 const modalDiagText = document.getElementById('modal-diag-text');
 const btnModalWol = document.getElementById('btn-modal-wol');
+const btnModalOff = document.getElementById('btn-modal-off');
 const btnModalClose = document.getElementById('btn-modal-close');
 const btnModalDismiss = document.getElementById('btn-modal-dismiss');
+
+// Modal Confirmar Apagado Remoto (CU-07 apagarPuesto)
+const modalConfirmarApagado = document.getElementById('modal-confirmar-apagado');
+const modalApagarOmitted = document.getElementById('modal-apagar-omitted');
+const modalApagarTbody = document.getElementById('modal-apagar-tbody');
+const modalApagarError = document.getElementById('modal-apagar-error');
+const btnModalApagarClose = document.getElementById('btn-modal-apagar-close');
+const btnModalApagarCancel = document.getElementById('btn-modal-apagar-cancel');
+const btnModalApagarConfirm = document.getElementById('btn-modal-apagar-confirm');
+
+let hostsPendientesApagado = [];
+let apagadoDesdeSeleccionMasiva = false;
+const nodosApagando = new Map(); // Map<nodeId, timestampMs> para feedback visual inmediato
+
+function estaNodoApagando(nodeId, host = null) {
+  if (!nodeId || !nodosApagando.has(nodeId)) return false;
+  const ts = nodosApagando.get(nodeId);
+  if (Date.now() - ts > 75000) {
+    nodosApagando.delete(nodeId);
+    return false;
+  }
+  const h = host || puestos.get(nodeId);
+  if (h) {
+    const connVal = parseInt(h.telemetria?.conn, 10) || 0;
+    if ((connVal & 1) === 0) {
+      nodosApagando.delete(nodeId);
+      return false;
+    }
+  }
+  return true;
+}
 
 let puestoModalActivo = null;
 
@@ -177,6 +210,16 @@ function actualizarBotonesAsignacion(totalSel) {
       btnEncenderSeleccionados.classList.remove('has-selection');
     }
   }
+
+  if (btnApagarSeleccionados && btnApagarSeleccionadosText) {
+    if (totalSel > 0) {
+      btnApagarSeleccionadosText.textContent = `Apagar (${totalSel})`;
+      btnApagarSeleccionados.classList.add('has-selection');
+    } else {
+      btnApagarSeleccionadosText.textContent = 'Apagar';
+      btnApagarSeleccionados.classList.remove('has-selection');
+    }
+  }
 }
 
 window.togglePuestoSeleccionado = function (puestoId, isChecked) {
@@ -185,10 +228,14 @@ window.togglePuestoSeleccionado = function (puestoId, isChecked) {
 };
 
 function actualizarVista() {
+  for (const id of Array.from(nodosApagando.keys())) {
+    estaNodoApagando(id);
+  }
   renderer.render(puestos, lastMetricas, {
     query: searchQuery,
     puestosFisicos,
     switches: switchesDisponibles,
+    nodosApagando,
     filas: labFilas,
     colsHilera: labColsHilera,
     columnas_hilera: labColsHilera,
@@ -199,6 +246,51 @@ function actualizarVista() {
   });
 }
 
+function obtenerCatalogoSwitchesGestionados() {
+  const filtrados = Array.isArray(switchesDisponibles)
+    ? switchesDisponibles.filter(s => s.tipo === 'GESTIONADO' || s.es_gestionado || (s.id && s.id.startsWith('sw-0')))
+    : [];
+  if (filtrados.length > 0) return filtrados;
+  return [
+    { id: 'sw-01', nombre: 'SW-01 -- 10.10.136.13', ip_gestion: '10.10.136.13' },
+    { id: 'sw-02', nombre: 'SW-02 -- 10.10.136.42', ip_gestion: '10.10.136.42' },
+    { id: 'sw-03', nombre: 'SW-03 -- 10.10.136.39', ip_gestion: '10.10.136.39' }
+  ];
+}
+
+function formatearEtiquetaSwitchDetalle(sw) {
+  if (!sw) return '10.10.136.13 (SW-01)';
+  const codigo = (sw.nombre && sw.nombre.includes('--'))
+    ? sw.nombre.split('--')[0].trim()
+    : (sw.id ? sw.id.toUpperCase() : 'SW-01');
+  const ip = sw.ip_gestion || (sw.nombre && sw.nombre.includes('--') ? sw.nombre.split('--')[1].trim() : '');
+  return ip ? `${ip} (${codigo})` : (sw.nombre || codigo);
+}
+
+function poblarSelectorSwitchDetalle(swIdActual, targetPuestoId, nodeId = null) {
+  if (!modalSwitchSelect) return;
+  const catalogo = obtenerCatalogoSwitchesGestionados();
+  const seleccionado = catalogo.some(s => s.id === swIdActual) ? swIdActual : (catalogo[0]?.id || 'sw-01');
+
+  modalSwitchSelect.innerHTML = '';
+  catalogo.forEach(sw => {
+    const opt = document.createElement('option');
+    opt.value = sw.id;
+    opt.textContent = formatearEtiquetaSwitchDetalle(sw);
+    if (sw.id === seleccionado) opt.selected = true;
+    modalSwitchSelect.appendChild(opt);
+  });
+
+  modalSwitchSelect.disabled = !targetPuestoId;
+  modalSwitchSelect.onchange = async () => {
+    const nuevoSwitch = modalSwitchSelect.value;
+    if (!targetPuestoId || !nuevoSwitch) return;
+    modalSwitchSelect.disabled = true;
+    await window.cambiarSwitchPuesto(targetPuestoId, nuevoSwitch);
+    modalSwitchSelect.disabled = false;
+    window.abrirDetallePuesto(nodeId, targetPuestoId, true);
+  };
+}
 function actualizarSelectRangeOptions() {
   if (!selectRangeSwitch || !Array.isArray(switchesDisponibles) || switchesDisponibles.length === 0) return;
   const currentVal = selectRangeSwitch.value;
@@ -212,7 +304,13 @@ function procesarDatosLaboratorio(lab) {
 
   if (Array.isArray(lab.hosts)) {
     puestos.clear();
-    lab.hosts.forEach(p => puestos.set(p.node_id, p));
+    lab.hosts.forEach(p => {
+      puestos.set(p.node_id, p);
+      const connVal = parseInt(p.telemetria?.conn, 10) || 0;
+      if ((connVal & 1) === 0 && nodosApagando.has(p.node_id)) {
+        nodosApagando.delete(p.node_id);
+      }
+    });
   }
 
   if (Array.isArray(lab.puestos)) {
@@ -510,21 +608,20 @@ function abrirModalAsignarSwitch() {
     }
   }
 
-  // Cargar switches gestionados de destino en el select
+  // Cargar switches gestionados de destino en el select (.13, .42, .39)
   if (modalAsignarSwitchSelect) {
     modalAsignarSwitchSelect.innerHTML = '';
-    const lista = (switchesDisponibles && switchesDisponibles.length > 0)
-      ? switchesDisponibles.filter(s => s.tipo === 'GESTIONADO' || s.es_gestionado || s.id.startsWith('sw-0') || s.id === 'sw-docente')
-      : [
-          { id: 'sw-01', nombre: 'SW-01 -- 10.10.136.13', ip_gestion: '10.10.136.13' },
-          { id: 'sw-02', nombre: 'SW-02 -- 10.10.136.42', ip_gestion: '10.10.136.42' },
-          { id: 'sw-03', nombre: 'SW-03 -- 10.10.136.39', ip_gestion: '10.10.136.39' }
-        ];
+    const lista = obtenerCatalogoSwitchesGestionados();
+    const primerPf = puestosFisicos.find(x => x.id === seleccionados[0] || String(x.slot) === String(seleccionados[0]));
+    const swInicial = primerPf?.switch_id && lista.some(s => s.id === primerPf.switch_id)
+      ? primerPf.switch_id
+      : lista[0]?.id;
 
     lista.forEach(sw => {
       const opt = document.createElement('option');
       opt.value = sw.id;
       opt.textContent = sw.nombre || `${sw.id.toUpperCase()} -- ${sw.ip_gestion || ''}`;
+      if (sw.id === swInicial) opt.selected = true;
       modalAsignarSwitchSelect.appendChild(opt);
     });
 
@@ -843,29 +940,214 @@ window.ejecutarWoL = async function (nodeId) {
   }
 };
 
-window.ejecutarPowerOff = async function (nodeId) {
-  if (!confirm('¿Confirmas el apagado remoto de este equipo?')) {
+// ==============================================================================
+// GESTIÓN DEL MODAL: CONFIRMAR APAGADO REMOTO (CU-07 apagarPuesto según Wireframe RUP)
+// ==============================================================================
+function esHostElegibleApagado(host) {
+  if (!host || !host.node_id) return false;
+  if (estaNodoApagando(host.node_id, host)) return false;
+  const connVal = parseInt(host.telemetria?.conn, 10) || 0;
+  const agenteOnline = (connVal & 1) !== 0 || host.telemetria?.os_online === true;
+  const accionOk = !host.accion || host.accion.tipo === 'POWER_OFF';
+  return host.estado === 'VERDE' && agenteOnline && accionOk;
+}
+
+function cerrarModalConfirmarApagado() {
+  if (modalConfirmarApagado) {
+    modalConfirmarApagado.style.display = 'none';
+  }
+  hostsPendientesApagado = [];
+  apagadoDesdeSeleccionMasiva = false;
+  if (modalApagarError) {
+    modalApagarError.style.display = 'none';
+    modalApagarError.textContent = '';
+  }
+}
+
+window.solicitarApagadoPuestos = function (nodeIds = [], options = {}) {
+  const ids = Array.isArray(nodeIds) ? nodeIds.filter(Boolean) : [nodeIds].filter(Boolean);
+  const elegibles = [];
+  let noElegiblesCount = options.omitidosPreviamente || 0;
+
+  ids.forEach(id => {
+    const h = puestos.get(id);
+    if (esHostElegibleApagado(h)) {
+      elegibles.push(h);
+    } else {
+      noElegiblesCount++;
+    }
+  });
+
+  if (elegibles.length === 0) {
+    alert('El apagado remoto solo está disponible en puestos en estado OPERATIVO con agente en línea.');
     return;
   }
+
+  hostsPendientesApagado = elegibles;
+  apagadoDesdeSeleccionMasiva = Boolean(options.desdeSeleccionMasiva);
+
+  if (modalApagarError) {
+    modalApagarError.style.display = 'none';
+    modalApagarError.textContent = '';
+  }
+
+  if (modalApagarOmitted) {
+    if (noElegiblesCount > 0) {
+      modalApagarOmitted.textContent = `Se omitieron ${noElegiblesCount} puesto(s) seleccionado(s) por no encontrarse en estado OPERATIVO.`;
+      modalApagarOmitted.style.display = 'block';
+    } else {
+      modalApagarOmitted.style.display = 'none';
+      modalApagarOmitted.textContent = '';
+    }
+  }
+
+  if (modalApagarTbody) {
+    modalApagarTbody.innerHTML = '';
+    elegibles.forEach(h => {
+      const slotNum = h.slot || parseInt(String(h.puesto_id || '').replace(/\D/g, ''), 10) || 1;
+      const slotStr = `#${String(slotNum).padStart(2, '0')}`;
+      const ipStr = h.telemetria?.ip_reportada || h.ip || '---';
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="td-puesto mono">${escapeHtml(slotStr)}</td>
+        <td class="td-puesto">${escapeHtml(h.nombre || slotStr)}</td>
+        <td><span class="apagar-estado-pill"><span class="status-dot VERDE"></span> OPERATIVO</span></td>
+        <td class="mono">${escapeHtml(ipStr)}</td>
+        <td><span class="apagar-agente-online">🪟 En línea</span></td>
+      `;
+      modalApagarTbody.appendChild(tr);
+    });
+  }
+
+  if (modalConfirmarApagado) {
+    modalConfirmarApagado.style.display = 'flex';
+  }
+};
+
+async function confirmarApagadoRemoto() {
+  if (!hostsPendientesApagado || hostsPendientesApagado.length === 0) {
+    cerrarModalConfirmarApagado();
+    return;
+  }
+
+  const ids = hostsPendientesApagado.map(h => h.node_id);
+  const eraSeleccionMasiva = apagadoDesdeSeleccionMasiva;
+
   try {
-    setStatusBadge('Enviando orden de apagado...');
+    setStatusBadge(`Enviando orden de apagado a ${ids.length} puesto(s)...`);
+    if (btnModalApagarConfirm) {
+      btnModalApagarConfirm.disabled = true;
+      btnModalApagarConfirm.querySelector('span').textContent = 'Enviando orden...';
+    }
+    if (modalApagarError) {
+      modalApagarError.style.display = 'none';
+    }
+
     const res = await fetch(`${DAEMON_URL}/api/power/off`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ node_id: nodeId, accion: 'POWER_OFF' })
+      body: JSON.stringify(ids.length === 1 ? { node_id: ids[0], accion: 'POWER_OFF' } : { node_ids: ids, accion: 'POWER_OFF' })
     });
+
     const data = await res.json();
-    if (data.success) {
-      const msg = (data.resultado && data.resultado.salida) || 'Orden de apagado enviada con éxito hacia el host.';
-      alert(`[+] ${msg}`);
-    } else {
-      const msg = (data.resultado && data.resultado.salida) || data.error || 'Error desconocido';
-      alert(`[!] Error al apagar equipo: ${msg}`);
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || data.resultado?.salida || 'Fallo al remitir la orden de apagado remoto.');
     }
-    fetchDevices();
+
+    if (eraSeleccionMasiva) {
+      renderer.limpiarSeleccion();
+      actualizarBotonesAsignacion(0);
+    }
+
+    const ahoraTs = Date.now();
+    ids.forEach(id => nodosApagando.set(id, ahoraTs));
+
+    cerrarModalConfirmarApagado();
+    actualizarVista();
+    if (puestoModalActivo && modalDetallePuesto && modalDetallePuesto.style.display === 'flex') {
+      window.abrirDetallePuesto(puestoModalActivo.nodeId, puestoModalActivo.puestoId, true);
+    }
+
+    setStatusBadge(`⏳ Apagando ${ids.length} puesto(s)... esperando desconexión del agente`);
+
+    // Escaneo forzado de respaldo (además del evento push instantáneo por SSE)
+    const escanearForzado = async () => {
+      try {
+        const scanRes = await fetch(`${DAEMON_URL}/api/laboratorio/scan`, { method: 'POST' });
+        const scanData = await scanRes.json();
+        if (scanData.success && scanData.laboratorio) {
+          procesarDatosLaboratorio(scanData.laboratorio);
+        }
+      } catch (_) {}
+    };
+    setTimeout(() => { if (nodosApagando.size > 0) escanearForzado(); }, 2500);
+    setTimeout(() => { if (nodosApagando.size > 0) escanearForzado(); }, 5500);
   } catch (err) {
-    alert(`[!] Error de red: ${err.message}`);
+    console.error('[-] Error en apagado remoto:', err);
+    if (modalApagarError) {
+      modalApagarError.textContent = `Error en el apagado remoto: ${err.message}`;
+      modalApagarError.style.display = 'block';
+    }
+    setStatusBadge('Error al enviar orden de apagado', true);
+  } finally {
+    if (btnModalApagarConfirm) {
+      btnModalApagarConfirm.disabled = false;
+      const span = btnModalApagarConfirm.querySelector('span');
+      if (span) span.textContent = 'Confirmar Apagado';
+    }
   }
+}
+
+if (btnApagarSeleccionados) {
+  btnApagarSeleccionados.addEventListener('click', () => {
+    const seleccionados = renderer.obtenerPuestosSeleccionados();
+    if (!seleccionados || seleccionados.length === 0) {
+      alert('Selecciona primero uno o más puestos Operativos en la cuadrícula para apagarlos remotamente.');
+      return;
+    }
+
+    const nodeIds = [];
+    let omitidosSinHostONoOperativos = 0;
+
+    for (const puestoId of seleccionados) {
+      let hostEncontrado = null;
+      for (const h of puestos.values()) {
+        if (h.puesto_id === puestoId || `puesto-${h.slot}` === puestoId) {
+          hostEncontrado = h;
+          break;
+        }
+      }
+      if (hostEncontrado && esHostElegibleApagado(hostEncontrado)) {
+        nodeIds.push(hostEncontrado.node_id);
+      } else {
+        omitidosSinHostONoOperativos++;
+      }
+    }
+
+    if (nodeIds.length === 0) {
+      alert('El apagado remoto solo está disponible en puestos en estado OPERATIVO con agente en línea.');
+      return;
+    }
+
+    window.solicitarApagadoPuestos(nodeIds, {
+      desdeSeleccionMasiva: true,
+      omitidosPreviamente: omitidosSinHostONoOperativos
+    });
+  });
+}
+
+if (btnModalApagarClose) btnModalApagarClose.addEventListener('click', cerrarModalConfirmarApagado);
+if (btnModalApagarCancel) btnModalApagarCancel.addEventListener('click', cerrarModalConfirmarApagado);
+if (btnModalApagarConfirm) btnModalApagarConfirm.addEventListener('click', confirmarApagadoRemoto);
+if (modalConfirmarApagado) {
+  modalConfirmarApagado.addEventListener('click', (e) => {
+    if (e.target === modalConfirmarApagado) cerrarModalConfirmarApagado();
+  });
+}
+
+window.ejecutarPowerOff = function (nodeId) {
+  window.solicitarApagadoPuestos([nodeId]);
 };
 
 /* ==============================================================================
@@ -896,12 +1178,14 @@ window.abrirDetallePuesto = function (nodeId, puestoId, isSilentRefresh = false)
     const nombre = host.nombre || puestoId || 'Puesto';
     if (modalPuestoNombre) modalPuestoNombre.textContent = `Detalle de Puesto: ${nombre}`;
 
-    // Estado visual del host
+    // Estado visual del host (incluyendo estado transitorio fluido APAGANDO...)
+    const isShuttingDown = estaNodoApagando(host.node_id, host);
     const estado = host.estado || 'GRIS';
+    const claseVisualEstado = isShuttingDown ? 'SHUTTING_DOWN' : estado;
     if (modalEstadoBadge) {
-      modalEstadoBadge.className = `modal-estado-pill ${estado}`;
+      modalEstadoBadge.className = `modal-estado-pill ${claseVisualEstado}`;
       const dot = modalEstadoBadge.querySelector('.status-dot');
-      if (dot) dot.className = `status-dot ${estado}`;
+      if (dot) dot.className = `status-dot ${claseVisualEstado}`;
     }
 
     const estadoMap = {
@@ -910,7 +1194,9 @@ window.abrirDetallePuesto = function (nodeId, puestoId, isSilentRefresh = false)
       AMARILLO: 'PRÁCTICAS / DHCP',
       NARANJA: 'DESCONECTADO'
     };
-    if (modalEstadoTexto) modalEstadoTexto.textContent = estadoMap[estado] || estado;
+    if (modalEstadoTexto) {
+      modalEstadoTexto.textContent = isShuttingDown ? 'APAGANDO...' : (estadoMap[estado] || estado);
+    }
 
     // Red Lógica (IPv4, MAC, Agente)
     if (modalIp) modalIp.textContent = host.telemetria?.ip_reportada || host.ip || '---';
@@ -919,7 +1205,10 @@ window.abrirDetallePuesto = function (nodeId, puestoId, isSilentRefresh = false)
     const connVal = parseInt(host.telemetria?.conn, 10) || 0;
     const isConn = (connVal & 1) !== 0;
     if (modalAgente) {
-      if (isConn) {
+      if (isShuttingDown) {
+        modalAgente.className = 'modal-agent-badge shutting-down';
+        if (modalAgenteTexto) modalAgenteTexto.textContent = 'Apagando sistema...';
+      } else if (isConn) {
         modalAgente.className = 'modal-agent-badge online';
         if (modalAgenteTexto) modalAgenteTexto.textContent = 'En línea';
       } else {
@@ -928,50 +1217,28 @@ window.abrirDetallePuesto = function (nodeId, puestoId, isSilentRefresh = false)
       }
     }
 
-    // Red Física (Switch Físico, Puerto)
+    // Infraestructura de Red (Switch Asignado .13 / .42 / .39 y Puerto)
     const swInfo = host.telemetria?.switch || {};
-    if (modalSwitchFisico) {
-      modalSwitchFisico.textContent = host.switch_fisico || swInfo.ip || '10.10.136.13 (R1_SW3)';
-    }
+    const targetPuestoId = puestoId || host.puesto_id;
+    const swIdActual = pf?.switch_id || host.telemetria?.switch_id || 'sw-01';
+    const catalogo = obtenerCatalogoSwitchesGestionados();
+    const swObjActual = catalogo.find(s => s.id === swIdActual) || catalogo[0];
+    const swIpActual = swObjActual?.ip_gestion || host.telemetria?.switch_ip || '10.10.136.13';
 
-    const portName = host.boca_switch || swInfo.portName || (swInfo.port ? `port${swInfo.port}` : 'No asignado');
-    const speedStr = swInfo.speed ? `${swInfo.speed} - ` : (swInfo.link === 'up' ? '1000 Mbps - ' : '');
+    poblarSelectorSwitchDetalle(swIdActual, targetPuestoId, host.node_id);
+
+    const portName = host.boca_switch || swInfo.portName || (swInfo.port ? `port${swInfo.port}` : (pf?.puerto_switch ? `port${pf.puerto_switch}` : 'No asignado'));
+    const speedStr = swInfo.speed ? `${swInfo.speed} Mbps - ` : (String(swInfo.link).toLowerCase() === 'up' ? '1000 Mbps - ' : '');
     const linkStr = (swInfo.link || 'DOWN').toUpperCase();
     if (modalSwitchPuerto) {
       modalSwitchPuerto.textContent = `${portName} (${speedStr}${linkStr})`;
-    }
-
-    // Switch Asignado (Toggle interactivo directo)
-    const isPracticas = pf?.switch_id === 'sw-practicas' ||
-      host.red?.es_aislada === true ||
-      (host.telemetria?.switch_asignado && host.telemetria.switch_asignado.toLowerCase().includes('práctica'));
-
-    if (btnModalToggleSwitch) {
-      if (isPracticas) {
-        btnModalToggleSwitch.className = 'btn-switch-assigned practicas';
-        btnModalToggleSwitch.textContent = 'Switch Prácticas';
-        btnModalToggleSwitch.title = 'Asignado a Switch Prácticas. Clic para cambiar a Switch Universitario.';
-      } else {
-        btnModalToggleSwitch.className = 'btn-switch-assigned docente';
-        btnModalToggleSwitch.textContent = 'Switch Universitario';
-        btnModalToggleSwitch.title = 'Asignado a Switch Universitario. Clic para cambiar a Switch Prácticas.';
-      }
-
-      btnModalToggleSwitch.onclick = async () => {
-        const nuevoSwitch = isPracticas ? 'sw-01' : 'sw-practicas';
-        btnModalToggleSwitch.disabled = true;
-        btnModalToggleSwitch.textContent = 'Cambiando...';
-        await window.cambiarSwitchPuesto(puestoId || host.puesto_id, nuevoSwitch);
-        btnModalToggleSwitch.disabled = false;
-        window.abrirDetallePuesto(host.node_id, puestoId || host.puesto_id, true);
-      };
     }
 
     // Diagnóstico Detallado
     if (modalDiagText) {
       modalDiagText.textContent = host.diagnostico ||
         (isConn
-          ? 'Enlace eléctrico PHY activo a 1 Gbps en Switch Universitario y sesión de agente activa. El puesto se encuentra completamente disponible para la sesión docente.'
+          ? `Enlace eléctrico PHY activo a 1 Gbps en switch ${swIpActual} (${portName}) y sesión de agente activa. El puesto se encuentra completamente disponible para la sesión docente.`
           : 'Equipo sin sesión activa de agente o cable de red desconectado de la roseta docente.');
     }
 
@@ -988,6 +1255,28 @@ window.abrirDetallePuesto = function (nodeId, puestoId, isSilentRefresh = false)
         btnModalWol.classList.remove('disabled');
         btnModalWol.title = 'Enviar paquete Wake-on-LAN para encender el equipo';
         btnModalWol.onclick = () => window.ejecutarWoL(host.node_id);
+      }
+    }
+
+    // Botón Apagar (CU-07):
+    // Habilitado EXCLUSIVAMENTE en estado OPERATIVO (VERDE) con agente conectado.
+    if (btnModalOff) {
+      const puedeApagar = esHostElegibleApagado(host);
+      const spanOff = btnModalOff.querySelector('span');
+      if (puedeApagar) {
+        btnModalOff.disabled = false;
+        btnModalOff.classList.remove('disabled');
+        if (spanOff) spanOff.textContent = 'Apagar';
+        btnModalOff.title = 'Apagar remotamente este puesto vía MeshAgent';
+        btnModalOff.onclick = () => window.solicitarApagadoPuestos([host.node_id]);
+      } else {
+        btnModalOff.disabled = true;
+        btnModalOff.classList.add('disabled');
+        if (spanOff) spanOff.textContent = isShuttingDown ? 'Apagando...' : 'Apagar';
+        btnModalOff.title = isShuttingDown
+          ? 'Orden de apagado remoto en curso...'
+          : 'Apagado remoto no disponible (requiere estado OPERATIVO con agente en línea)';
+        btnModalOff.onclick = null;
       }
     }
 
@@ -1008,19 +1297,11 @@ window.abrirDetallePuesto = function (nodeId, puestoId, isSilentRefresh = false)
       if (modalAgenteTexto) modalAgenteTexto.textContent = 'Sin Host';
     }
 
-    if (modalSwitchFisico) modalSwitchFisico.textContent = '10.10.136.13 (R1_SW3)';
-    if (modalSwitchPuerto) modalSwitchPuerto.textContent = `${pf?.boca_switch || 'No asignado'} (DOWN)`;
+    const swIdLibre = pf?.switch_id || 'sw-01';
+    poblarSelectorSwitchDetalle(swIdLibre, puestoId, null);
 
-    const isPracticas = pf?.switch_id === 'sw-practicas';
-    if (btnModalToggleSwitch) {
-      btnModalToggleSwitch.className = `btn-switch-assigned ${isPracticas ? 'practicas' : 'docente'}`;
-      btnModalToggleSwitch.textContent = isPracticas ? 'Switch Prácticas' : 'Switch Universitario';
-      btnModalToggleSwitch.onclick = async () => {
-        const nuevoSwitch = isPracticas ? 'sw-01' : 'sw-practicas';
-        await window.cambiarSwitchPuesto(puestoId, nuevoSwitch);
-        window.abrirDetallePuesto(null, puestoId, true);
-      };
-    }
+    const puertoLibre = pf?.puerto_switch ? `port${pf.puerto_switch}` : (pf?.boca_switch || 'No asignado');
+    if (modalSwitchPuerto) modalSwitchPuerto.textContent = `${puertoLibre} (DOWN)`;
 
     if (modalDiagText) {
       modalDiagText.textContent = 'Mesa de laboratorio disponible. No existe equipo informático vinculado a este puesto.';
@@ -1030,6 +1311,12 @@ window.abrirDetallePuesto = function (nodeId, puestoId, isSilentRefresh = false)
       btnModalWol.classList.add('disabled');
       btnModalWol.title = 'Sin host para emitir Wake-on-LAN';
       btnModalWol.onclick = null;
+    }
+    if (btnModalOff) {
+      btnModalOff.disabled = true;
+      btnModalOff.classList.add('disabled');
+      btnModalOff.title = 'Sin host para apagar remotamente';
+      btnModalOff.onclick = null;
     }
   }
 
@@ -1055,7 +1342,9 @@ if (modalDetallePuesto) {
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (modalDimensionarCuadricula && modalDimensionarCuadricula.style.display === 'flex') {
+    if (modalConfirmarApagado && modalConfirmarApagado.style.display === 'flex') {
+      cerrarModalConfirmarApagado();
+    } else if (modalDimensionarCuadricula && modalDimensionarCuadricula.style.display === 'flex') {
       cerrarModalDimensionar();
     } else if (modalAsignarSwitch && modalAsignarSwitch.style.display === 'flex') {
       cerrarModalAsignarSwitch();
